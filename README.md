@@ -44,4 +44,6 @@ node tools/still.mjs my-channel/card/card.html --safe     # → card.png and out
 Silero is the local draft voice. SpeechKit costs money per character: the model names the count and waits for
 your word. See [references/voice.md](references/voice.md).
 
+The paid kit «Продажи в Threads и Reels» uses this media maker together with a product page, payments, scheduled posts and analytics: https://vibecodeings.github.io/sales/
+
 Russian: [README.ru.md](README.ru.md). MIT licence.
