@@ -187,7 +187,7 @@ def main():
         {'speaker': a.speaker, 'rate': a.rate, 'role': a.role, 'engine': a.engine, 'beats': beats},
         ensure_ascii=False, indent=1), encoding='utf-8')
     paid = engine['e'].chars if 'e' in engine else 0
-    sent = engine['e'].sent if 'e' in engine else 0
+    sent = getattr(engine.get('e'), 'sent', 0)
     print(f'voice/voice.wav: {t:.2f} s, {len(beats)} beats' + (f', {a.engine}: {sent} paid requests, {paid} characters' if Engine.paid else ''))
 
 
