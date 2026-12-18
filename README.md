@@ -1,0 +1,47 @@
+# Медиамейкер — media maker
+
+Animated videos and reusable image templates, made together with an AI model that works with files. Describe the
+result in words or show an example; the model draws an HTML page first, you approve it, and only then the tool
+records the video or renders the image.
+
+- **Voiced videos**: a script table → HTML scenes → a draft voice (Silero, free) or a final one (Yandex SpeechKit,
+  paid) → word marks → MP4. Every animation starts on a word of the voice; subtitles follow it word by word.
+- **Silent seamless loops**: a moving scheme whose last frame equals its first, recorded frame by frame on the page's
+  own clock, so every frame is exact.
+- **Images from templates**: a cover, a post card, a link preview, a carousel frame — and new templates in your
+  channel's style, so the next image of that kind is filled, not drawn again.
+- **Any format**: 1080×1920 (Reels, Shorts, TikTok, Stories), 1920×1080 (YouTube, a site), 1080×1080 and
+  1080×1350 (feeds), with each platform's covered interface strips as data in `engine/formats.js`.
+- **One style file**: colours and font in `style.css`, read by every video, loop and image of a channel.
+- **Recommendations** for the model: how a watched video is built, how to draw scenes and loops, how to voice.
+
+## Start
+
+Show your model this repository and say what you want:
+
+> Make a 15-second seamless landscape loop that shows how rain becomes a river. Take the colours from my site.
+> Show me the HTML before recording.
+
+> Here is a post card I like (picture attached). Make a template in this style for my posts, then fill it for the
+> post about our new course.
+
+The model follows [AGENTS.md](AGENTS.md) and sets the machine up by [AI-SETUP.md](AI-SETUP.md).
+
+## Commands
+
+```bash
+python3 check.py                                          # the machine, the tool and the examples
+python3 tools/new.py my-channel demo --title "How seeds grow"   # a voiced video (vertical; --format landscape…)
+python3 tools/sync.py my-channel/demo                     # the script table into the page
+node tools/record.mjs my-channel/demo --sheet             # checking frames
+node tools/record.mjs my-channel/demo                     # → my-channel/demo/out/demo.mp4
+node tools/record.mjs examples/loop                       # a loop → examples/loop/out/loop.mp4
+node tools/still.mjs list                                 # still templates and their sizes
+node tools/still.mjs new post-card my-channel/card/card.html
+node tools/still.mjs my-channel/card/card.html --safe     # → card.png and out/card-safe.png
+```
+
+Silero is the local draft voice. SpeechKit costs money per character: the model names the count and waits for
+your word. See [references/voice.md](references/voice.md).
+
+Russian: [README.ru.md](README.ru.md). MIT licence.

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+**/.chrome/
+# rendering output: frames and drafts stay local; the examples keep their finished mp4 to show the result
+**/out/*
+!examples/*/out/
+!examples/voiced/out/voiced.mp4
+!examples/loop/out/loop.mp4
+**/voice/cache/
+**/voice/samples/

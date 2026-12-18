@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" data-format="portrait">
+<head>
+<meta charset="utf-8">
+<title>Post card</title>
+<!-- A card for a feed post, 1080×1350 (data-format="portrait"). `still.mjs <page>` renders it into a PNG.
+     The model fills the TODO places: a short label, the post's one idea as the title (key words in .mark), one
+     line under it, and the picture in .art — one image of the idea, the same drawing language as the channel's
+     videos. Colours and font come from the channel's style.css, one folder up. -->
+<link rel="stylesheet" href="../style.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1080px; height: 1350px; overflow: hidden; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font); }
+  .card { position: relative; width: 1080px; height: 1350px; padding: 96px 96px 0; }
+  .label { display: inline-flex; padding: 12px 24px; border: 3px solid var(--ink); border-radius: 999px; background: var(--card);
+           font-size: 26px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+  h1 { margin: 52px 0 0; font-size: 84px; line-height: 1.06; letter-spacing: -.035em; }
+  .mark { position: relative; z-index: 0; white-space: nowrap; }
+  .mark::before { content: ""; position: absolute; z-index: -1; left: -8px; right: -8px; bottom: 6px; height: 36px;
+                  border-radius: 8px; background: var(--mark); transform: rotate(-1deg); }
+  .sub { margin: 28px 0 0; font-size: 36px; font-weight: 600; color: var(--mute); line-height: 1.25; }
+  .art { position: absolute; left: 96px; right: 96px; bottom: 120px; height: 520px; border: 3px solid var(--ink);
+         border-radius: 34px; background: var(--card); box-shadow: 16px 16px 0 var(--mark); }
+  .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  svg .ln { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  svg .fm { fill: var(--mark); } svg .fw { fill: var(--card); } svg .fi { fill: var(--ink); }
+  svg .t { font-family: var(--font); font-weight: 800; fill: var(--ink); }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="label">TODO: label</div>
+  <!-- the post's one idea; wrap its key words in <span class="mark"> -->
+  <h1>TODO: the idea in one line</h1>
+  <p class="sub">TODO: one line under it</p>
+  <section class="art">
+    <!-- the picture, in an 882×514 viewBox: classes ln (line), fm/fw/fi (fills), t (text) -->
+    <svg viewBox="0 0 882 514"><!-- TODO: the picture --></svg>
+    TODO: delete this line when the picture is drawn
+  </section>
+</main>
+</body>
+</html>

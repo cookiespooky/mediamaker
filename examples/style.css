@@ -1,0 +1,19 @@
+/* The examples' channel look: a copy of templates/style.css. A channel's own copy holds its colours and font.
+   The engine reads only these variables. */
+@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap');
+
+:root {
+  --font: "Nunito Sans", system-ui, sans-serif;
+  --bg: #f6f6f4;    /* frame */
+  --card: #fff;     /* filled shapes */
+  --ink: #141414;   /* text, lines */
+  --mute: #6f6f6b;  /* captions inside scenes */
+  --line: #e2e2de;
+  --soft: #ececea;  /* placeholder blocks */
+  --mark: #b8e0b0;  /* highlight: key words, accents */
+  --yes: #3a9a52;   /* «done», ticks */
+  --no: #d8443a;    /* «no», strike-outs */
+  /* layout, optional (defaults in engine/reel.css): card line height and the tops of scene, step dots, subtitle;
+     keep the subtitle out of the format's covered strip (engine/formats.js) */
+  /* --card-leading: 1.04; --scene-top: 590px; --dots-top: 1130px; --sub-top: 1270px; */
+}

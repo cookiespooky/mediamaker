@@ -1,0 +1,73 @@
+/* Shared look of the silent loops. The frame is in CSS px and the recorder scales it to the output:
+   .f 1000×562.5 → 1920×1080, .f.v 562.5×1000 → 1080×1920, .f.sq 1000×1000 → 1080×1080, .f.pt 800×1000 → 1080×1350.
+   Colours and the font come from style.css (--bg --card --ink --mute --mark --yes --no, --font). */
+html, body { margin: 0; background: var(--bg); overflow: hidden; }
+body { display: grid; place-items: center; min-height: 100vh; }
+.f { position: relative; width: 1000px; height: 562.5px; font-family: var(--font); color: var(--ink); background: var(--bg); overflow: hidden;
+     --e: cubic-bezier(0.22, 1, 0.36, 1); --pop: cubic-bezier(0.34, 1.56, 0.64, 1); }
+.f * { box-sizing: border-box; }
+.f.v::before { content: ""; position: absolute; left: 0; right: 0; top: 240px; bottom: 0; z-index: 9998; pointer-events: none;
+                background: var(--bg); opacity: 1; transition: opacity 0.5s var(--e); }
+.f.v.content-ready::before { opacity: 0; }
+.f.preview-frame::after { content: ""; position: absolute; inset: 0; z-index: 9999; pointer-events: none;
+                          border: 2px solid #8b8b84; box-sizing: border-box; }
+
+.pill { position: absolute; left: 44px; top: 28px; padding: 5px 13px 4px; border: 2px solid #c9c9c4; border-radius: 999px;
+        font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: var(--mute); }
+.cap { position: absolute; left: 44px; top: 98px; display: flex; align-items: center; gap: 16px; white-space: nowrap;
+       opacity: 0; transform: translateY(12px); transition: opacity 0.45s var(--e), transform 0.45s var(--e); }
+.cap.is-on { opacity: 1; transform: none; }
+.cap b { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--card); display: grid; place-items: center;
+         font-size: 22px; font-weight: 800; flex: none; }
+.cap b:empty { display: none; }
+.cap span { font-size: 38px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+mark { background: none; color: inherit; position: relative; z-index: 0; }
+mark::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: -4px; height: 22px; background: var(--mark);
+              border-radius: 4px; z-index: -1; transform: rotate(-0.6deg); }
+mark.no::after { background: #f3c4bf; }
+
+/* a post as an icon: three lines, no text */
+.card { position: absolute; width: 58px; height: 74px; margin: -37px 0 0 -29px; padding: 14px 10px 0;
+        border: 2.5px solid var(--ink); border-radius: 11px; background: var(--card); display: grid; gap: 8px; align-content: start; }
+.card i { display: block; height: 5px; border-radius: 3px; background: var(--ink); opacity: 0.22; }
+.card i:nth-child(2) { width: 80%; } .card i:nth-child(3) { width: 56%; }
+.card.is-pub { background: var(--ink); } .card.is-pub i { background: var(--card); opacity: 0.45; }
+
+.badge { position: absolute; right: -13px; top: -13px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+         background: var(--yes); box-shadow: 0 0 0 3px var(--bg); transform: scale(0); transition: transform 0.4s var(--pop); }
+.badge svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.badge.is-on { transform: scale(1); }
+.badge.no { background: var(--no); }
+
+.toast { position: absolute; width: 250px; padding: 11px 16px; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--card);
+         box-shadow: 7px 7px 0 var(--mark); display: flex; align-items: center; gap: 12px;
+         opacity: 0; transform: translateY(14px) rotate(-1.5deg); transition: opacity 0.4s var(--e), transform 0.5s var(--pop); }
+.toast.is-on { opacity: 1; transform: rotate(-1.5deg); }
+.toast b { display: block; font-size: 18px; font-weight: 800; line-height: 1.1; }
+.toast small { display: block; font-size: 14px; color: var(--mute); font-weight: 600; margin-top: 3px; }
+.toast .badge { position: static; transform: scale(1); box-shadow: none; flex: none; width: 30px; height: 30px; }
+
+.lab { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap; font-size: 18px; font-weight: 800; }
+.sub { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap; font-size: 15px; font-weight: 600; color: var(--mute); }
+.fade { transition: opacity 0.45s var(--e); }
+.hide { opacity: 0; }
+svg.lines { position: absolute; inset: 0; width: 1000px; height: 562.5px; overflow: visible; pointer-events: none; }
+svg.ico { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* vertical frame 562.5×1000 (×1.92 = 1080×1920): <div class="f v">; the caption wraps instead of shrinking */
+.f.v { width: 562.5px; height: 1000px; }
+.v .pill { top: 64px; }
+.v .cap { top: 124px; width: 474px; white-space: normal; align-items: flex-start; }
+.v .cap b { margin-top: -3px; }
+.v .cap span { font-size: 34px; line-height: 1.12; }
+.v mark { background: linear-gradient(transparent 56%, var(--mark) 56%, var(--mark) 94%, transparent 94%); padding: 0 5px; margin: 0 -5px;
+          -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.v mark.no { background: linear-gradient(transparent 56%, #f3c4bf 56%, #f3c4bf 94%, transparent 94%); }
+.v mark::after { display: none; }
+.v svg.lines { width: 562.5px; height: 1000px; }
+
+/* square and portrait frames for feeds: <div class="f sq">, <div class="f pt"> */
+.f.sq { width: 1000px; height: 1000px; }
+.f.pt { width: 800px; height: 1000px; }
+.sq svg.lines { width: 1000px; height: 1000px; }
+.pt svg.lines { width: 800px; height: 1000px; }

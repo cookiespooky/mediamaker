@@ -1,0 +1,59 @@
+/* Reel engine layout. The frame's size comes from engine/formats.js (<html data-format>): vertical 1080×1920 is the
+   base below; .landscape, .square and .portrait move the same parts. Colours and fonts come from style.css
+   (variables --bg --card --ink --mute --line --soft --mark --yes --no, --font;
+   layout, optional: --card-leading, --scene-top, --dots-top, --sub-top).
+   The «safe» overlay (key g) shows what the platform's interface covers, from formats.js. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: #2b2b2a; font-family: var(--font); color: var(--ink);
+       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; overflow: hidden; }
+body.record { background: var(--bg); display: block; }
+
+.wrap { position: relative; }
+.frame { position: absolute; left: 0; top: 0; background: var(--bg); overflow: hidden; transform-origin: 0 0; }
+
+/* top to bottom: step label, card, scene, step dots, subtitle */
+.counter { position: absolute; left: 90px; width: 900px; top: 250px; display: flex; justify-content: center; }
+.counter span { font-size: 44px; font-weight: 800; background: var(--ink); color: var(--bg); border-radius: 40px; padding: 8px 30px 10px; }
+.counter span:empty { display: none; }
+.card { position: absolute; left: 90px; top: 370px; width: 900px; text-align: center; font-size: 76px; line-height: var(--card-leading, 1.04);
+        font-weight: 800; letter-spacing: -0.01em; }
+.scene { position: absolute; left: 145px; top: var(--scene-top, 590px); width: 790px; height: 500px; }
+.scene svg { width: 100%; height: 100%; overflow: visible; }
+.dots { position: absolute; left: 145px; top: var(--dots-top, 1130px); width: 790px; display: flex; justify-content: center; gap: 34px; }
+.dot { width: 30px; height: 30px; border-radius: 50%; border: 4px solid var(--ink); background: var(--bg); }
+.sub { position: absolute; left: 140px; top: var(--sub-top, 1270px); width: 800px; text-align: center; font-size: 88px; font-weight: 800;
+       line-height: 1.08; transform-origin: 50% 50%; white-space: nowrap; }
+.sub mark { background: var(--mark); color: inherit; border-radius: 14px; padding: 0 0.14em; }
+
+/* landscape 1920×1080: card on the left, scene on the right, subtitle along the bottom */
+.landscape .counter { left: 130px; width: 700px; top: 110px; justify-content: flex-start; }
+.landscape .card { left: 130px; top: 210px; width: 700px; text-align: left; font-size: 80px; }
+.landscape .scene { left: 960px; top: var(--scene-top, 170px); width: 790px; height: 500px; }
+.landscape .dots { left: 130px; top: var(--dots-top, 640px); width: 700px; justify-content: flex-start; }
+.landscape .sub { left: 160px; top: var(--sub-top, 820px); width: 1600px; font-size: 84px; }
+/* square 1080×1080 and portrait 1080×1350: the vertical order, packed */
+.square .counter { top: 90px; } .portrait .counter { top: 100px; }
+.square .card { top: 190px; font-size: 60px; } .portrait .card { top: 190px; font-size: 66px; }
+.square .scene { left: 250px; top: var(--scene-top, 330px); width: 580px; height: 367px; }
+.portrait .scene { left: 185px; top: var(--scene-top, 420px); width: 710px; height: 450px; }
+.square .dots { top: var(--dots-top, 760px); } .portrait .dots { top: var(--dots-top, 930px); }
+.square .sub { top: var(--sub-top, 850px); font-size: 72px; } .portrait .sub { top: var(--sub-top, 1060px); font-size: 80px; }
+
+.safe { position: absolute; background: rgba(216, 68, 58, 0.22); display: none; pointer-events: none; }
+.show-safe .safe { display: block; }
+
+/* scene classes: ln — a line; fills: fw card, fm mark, fs soft, fi ink; no — a red line; t — bold text, tm — muted text */
+svg .ln { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+svg .fw { fill: var(--card); } svg .fm { fill: var(--mark); } svg .fs { fill: var(--soft); } svg .fi { fill: var(--ink); }
+svg .no { stroke: var(--no); }
+svg .t { font-family: var(--font); font-weight: 800; fill: var(--ink); }
+svg .tm { font-family: var(--font); font-weight: 600; fill: var(--mute); }
+
+.ui { display: flex; align-items: center; gap: 12px; color: #ddd; font: 14px system-ui, sans-serif; flex-wrap: wrap; justify-content: center; max-width: 96vw; }
+.ui button { background: #444; color: #eee; border: 0; border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer; }
+.ui button.on { background: var(--yes); }
+.ui input[type=range] { width: 360px; }
+.ui .time { font-variant-numeric: tabular-nums; min-width: 110px; }
+#warn { color: #ff8a80; width: 100%; text-align: center; }
+.record .ui { display: none; }

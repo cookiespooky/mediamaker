@@ -1,0 +1,22 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Как растёт семя</title><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../../engine/reel.css"></head><body>
+<script src="../../engine/reel.js"></script><script>
+/* BEATS:start (written by sync.py from script.md: edit there) */
+const STEPS = 2;
+const BEATS = [
+  {"id": "hook", "say": "Внутри маленького семени уже есть план будущего растения.", "card": "ПЛАН ВНУТРИ СЕМЕНИ", "key": ["семени", "план"]},
+  {"id": "s1", "say": "Вода размягчает оболочку, и первым появляется корень.", "card": "СНАЧАЛА КОРЕНЬ", "key": ["вода", "корень"], "step": 1},
+  {"id": "s2", "say": "Затем росток тянется к свету и раскрывает первые листья.", "card": "ПОТОМ К СВЕТУ", "key": ["свету", "листья"], "step": 2},
+];
+/* BEATS:end */
+/* VOICE:start (written by marks.py from voice/: run voice.py and marks.py again) */
+const VOICE = {"src": "voice/voice.wav", "beats": [{"id": "hook", "t0": 0.25, "t1": 3.056, "words": [{"w": "Внутри", "t0": 0.25, "t1": 0.68}, {"w": "маленького", "t0": 0.68, "t1": 1.06}, {"w": "семени", "t0": 1.06, "t1": 1.46}, {"w": "уже", "t0": 1.46, "t1": 1.64}, {"w": "есть", "t0": 1.64, "t1": 1.84}, {"w": "план", "t0": 1.84, "t1": 2.06}, {"w": "будущего", "t0": 2.06, "t1": 2.46}, {"w": "растения.", "t0": 2.46, "t1": 3.056}]}, {"id": "s1", "t0": 3.506, "t1": 6.398, "words": [{"w": "Вода", "t0": 3.64, "t1": 3.88}, {"w": "размягчает", "t0": 3.88, "t1": 4.38}, {"w": "оболочку,", "t0": 4.38, "t1": 4.94}, {"w": "и", "t0": 4.94, "t1": 5.22}, {"w": "первым", "t0": 5.22, "t1": 5.54}, {"w": "появляется", "t0": 5.54, "t1": 5.94}, {"w": "корень.", "t0": 5.94, "t1": 6.398}]}, {"id": "s2", "t0": 6.848, "t1": 9.64, "words": [{"w": "Затем", "t0": 6.94, "t1": 7.26}, {"w": "росток", "t0": 7.26, "t1": 7.66}, {"w": "тянется", "t0": 7.66, "t1": 8.0}, {"w": "к", "t0": 8.0, "t1": 8.1}, {"w": "свету", "t0": 8.1, "t1": 8.36}, {"w": "и", "t0": 8.36, "t1": 8.44}, {"w": "раскрывает", "t0": 8.44, "t1": 8.9}, {"w": "первые", "t0": 8.9, "t1": 9.344}, {"w": "листья.", "t0": 9.344, "t1": 9.64}]}]};
+/* VOICE:end */
+const plant=`<path id="ground" class="ln" pathLength="1" d="M80 500 Q395 450 710 500"/><g id="seed"><ellipse class="fm ln" cx="395" cy="450" rx="65" ry="42" transform="rotate(-12 395 450)"/></g><path id="root" class="ln" pathLength="1" d="M395 465 Q380 535 430 610"/><path id="stem" class="ln" pathLength="1" d="M395 430 Q390 300 420 190"/><path id="leaf" class="fm ln" d="M410 270 Q520 205 545 300 Q465 340 410 270 M405 330 Q300 275 275 370 Q350 400 405 330"/>`;
+const SCENES={
+ hook:{svg:plant,update(q,lt,b){show(q('seed'),kb(lt,wt(b,'семени'),.5),30);draw(q('ground'),k(lt,wt(b,'план'),.8));q('root').style.opacity=0;q('stem').style.opacity=0;q('leaf').style.opacity=0;}},
+ s1:{svg:plant,update(q,lt,b){draw(q('ground'),1);show(q('seed'),1);draw(q('root'),k(lt,wt(b,'корень'),.9));q('stem').style.opacity=0;q('leaf').style.opacity=0;}},
+ s2:{svg:plant+`<circle id="sun" class="fm ln" cx="650" cy="100" r="60"/>`,update(q,lt,b){draw(q('ground'),1);show(q('seed'),1);draw(q('root'),1);draw(q('stem'),k(lt,wt(b,'свету'),.8));show(q('leaf'),kb(lt,wt(b,'листья'),.5),25);show(q('sun'),kb(lt,wt(b,'свету'),.5),20);}}
+};
+Reel.start({STEPS,BEATS,VOICE,SCENES});
+</script></body></html>
+

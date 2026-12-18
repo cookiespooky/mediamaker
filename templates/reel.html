@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="{lang}" data-format="{format}">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../engine/reel.css">
+</head>
+<body>
+<script src="../engine/reel.js"></script>
+<script>
+/* BEATS:start */
+/* BEATS:end */
+/* VOICE:start */
+const VOICE = null;
+/* VOICE:end */
+
+/* SCENES: one per beat id (hook, stake, s1…sN, loop, cta). svg — markup in a 790×640 viewBox;
+   update(q, lt, b) sets it for local time lt; anchor every change to a word: wt(b, 'word').
+   Helpers and patterns: references/scenes.md of the media maker. */
+const SCENES = {
+};
+
+Reel.start({ STEPS, BEATS, VOICE, SCENES });
+</script>
+</body>
+</html>

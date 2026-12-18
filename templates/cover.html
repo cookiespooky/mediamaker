@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru" data-format="vertical">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, initial-scale=1">
+<title>Обложка: {{TITLE}}</title>
+<!-- The reel's cover, 1080×1920: `cover.mjs <reel>` renders it into cover.png. The model fills the marked places
+     (TODO) from the reel's script: the hook as the title, the reel's key picture in .art, one notification card,
+     three short words. Colours and font come from the channel's style.css. Keep text out of the strips the
+     platform's interface covers (engine/formats.js, «vertical»): `cover.mjs <reel> --safe` shades them. -->
+<link rel="stylesheet" href="../style.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; }
+  body { color: var(--ink); background: var(--bg); font-family: var(--font); }
+  .cover { position: relative; width: 1080px; height: 1920px; padding: 250px 260px 180px 88px; }
+  .eyebrow { display: inline-flex; align-items: center; min-height: 58px; padding: 12px 24px; border: 3px solid var(--ink);
+             border-radius: 29px; background: var(--card); font-size: 25px; font-weight: 800; letter-spacing: .07em; }
+  h1 { width: 740px; margin: 46px 0 0; font-size: 80px; line-height: 1.12; letter-spacing: -.045em; text-transform: uppercase; }
+  h1 .mark { position: relative; display: inline-block; z-index: 0; white-space: nowrap; }
+  h1 .mark::before { content: ""; position: absolute; z-index: -1; left: -10px; right: -10px; bottom: 7px; height: 40px;
+                     border-radius: 10px; background: var(--mark); transform: rotate(-1.2deg); }
+  .sub { margin: 30px 0 0; font-size: 38px; font-weight: 600; color: var(--mute); }
+  .art { position: relative; width: 710px; height: 400px; margin-top: 84px; border: 3px solid var(--ink); border-radius: 34px;
+         background: var(--card); }
+  .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .art svg text { font-family: var(--font); font-weight: 800; }
+  .toast { position: absolute; right: -42px; bottom: -72px; width: 392px; padding: 24px 76px 22px 24px; border: 3px solid var(--ink);
+           border-radius: 24px; background: var(--card); transform: rotate(-3deg); box-shadow: 12px 12px 0 var(--mark); }
+  .toast strong { display: block; white-space: nowrap; font-size: 29px; }
+  .toast span { display: block; margin-top: 5px; color: var(--mute); font-size: 24px; }
+  .check { position: absolute; right: 22px; top: 24px; display: grid; place-items: center; width: 42px; height: 42px;
+           border-radius: 50%; background: var(--yes); color: #fff; font-size: 28px; font-weight: 800; font-style: normal; }
+  .features { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 64px; font-size: 43px;
+              line-height: 1.08; font-weight: 900; letter-spacing: -.025em; text-transform: uppercase; }
+  .features span { display: inline-block; padding: 4px 12px 6px; border-radius: 8px; }
+  .features span:nth-child(2) { background: var(--mark); }
+  .icon { position: absolute; top: 164px; right: 108px; width: 104px; height: 100px; }
+</style>
+</head>
+<body>
+<main class="cover">
+  <!-- TODO: a small icon of the reel's motif (the hook's object) -->
+  <svg class="icon" viewBox="0 0 104 100" aria-hidden="true" fill="var(--mark)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round">
+    <rect x="10" y="32" width="84" height="64" rx="6"/><rect x="2" y="6" width="100" height="28" rx="6"/><path d="M52 6 V96"/>
+  </svg>
+  <div class="eyebrow">{{EYEBROW}}</div>
+  <!-- TODO: the hook as a title, the key words in .mark -->
+  <h1>{{TITLE}}</h1>
+  <p class="sub">TODO: one line that names what is inside (a number of steps, things)</p>
+  <section class="art" aria-label="TODO">
+    <!-- TODO: the reel's key picture, the same image as its scenes, in a 704×394 viewBox -->
+    <svg viewBox="0 0 704 394"></svg>
+    <div class="toast"><strong>TODO: notification</strong><span>TODO: its second line</span><i class="check">✓</i></div>
+  </section>
+  <div class="features"><span>TODO</span><span>TODO</span><span>TODO</span></div>
+</main>
+</body>
+</html>

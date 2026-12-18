@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" data-width="1200" data-height="630">
+<head>
+<meta charset="utf-8">
+<title>Link preview</title>
+<!-- A link preview (og:image), 1200×630: what a messenger or a social network shows under a link to a page or a
+     video. The model fills the TODO places: the site or channel name, the page's title (key words in .mark) and a
+     small picture on the right. Text stays inside the middle 1100×530: some apps crop the edges. -->
+<link rel="stylesheet" href="../style.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font); }
+  .pv { position: relative; width: 1200px; height: 630px; padding: 84px 80px; display: grid; grid-template-columns: 1fr 330px;
+        gap: 56px; align-items: center; }
+  .site { font-size: 26px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--mute); }
+  h1 { margin: 22px 0 0; font-size: 66px; line-height: 1.06; letter-spacing: -.03em; }
+  .mark { position: relative; z-index: 0; white-space: nowrap; }
+  .mark::before { content: ""; position: absolute; z-index: -1; left: -6px; right: -6px; bottom: 4px; height: 28px;
+                  border-radius: 6px; background: var(--mark); transform: rotate(-1deg); }
+  .art { position: relative; width: 330px; height: 330px; border: 3px solid var(--ink); border-radius: 30px; background: var(--card);
+         box-shadow: 12px 12px 0 var(--mark); }
+  .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  svg .ln { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  svg .fm { fill: var(--mark); } svg .fw { fill: var(--card); } svg .fi { fill: var(--ink); }
+</style>
+</head>
+<body>
+<main class="pv">
+  <div>
+    <div class="site">TODO: site or channel</div>
+    <h1>TODO: the page's title</h1>
+  </div>
+  <section class="art">
+    <!-- the picture, in a 324×324 viewBox -->
+    <svg viewBox="0 0 324 324"><!-- TODO: the picture --></svg>
+    TODO: delete this line when the picture is drawn
+  </section>
+</main>
+</body>
+</html>

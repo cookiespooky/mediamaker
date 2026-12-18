@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The water cycle — a seamless loop</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../../engine/loop.css">
+<style>
+  .sea { position: absolute; left: 0; right: 0; top: 452px; bottom: 0; background: var(--mark); border-top: 2.5px solid var(--ink); }
+  .sun { position: absolute; left: 130px; top: 290px; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%;
+         border: 2.5px solid var(--ink); background: var(--card); transition: transform 0.6s var(--pop), background 0.6s var(--e); }
+  .sun.is-on { transform: scale(1.18); background: var(--mark); }
+  .cloud { position: absolute; left: 600px; top: 190px; width: 250px; height: 86px; border: 2.5px solid var(--ink); border-radius: 43px;
+           background: var(--card); opacity: 0.25; transform: scale(0.7); transition: opacity 0.8s var(--e), transform 0.8s var(--e); }
+  .cloud.is-on { opacity: 1; transform: none; }
+  .bub { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2.5px solid var(--ink);
+         background: var(--card); opacity: 0; }
+  .drop { position: absolute; width: 4px; height: 26px; margin-left: -2px; border-radius: 2px; background: var(--ink); opacity: 0; }
+</style>
+</head>
+<body>
+<main class="f">
+  <div class="pill">THE WATER CYCLE</div>
+  <div class="sun" id="sun"></div>
+  <div class="cloud" id="cloud"></div>
+  <div class="sea"></div>
+</main>
+<script src="../../engine/loop.js"></script>
+<script>
+(function () {
+  var L = window.L, sun = document.getElementById('sun'), cloud = document.getElementById('cloud');
+  /* vapour: three bubbles from the sea to the cloud; rain: six drops from the cloud to the sea */
+  var bubs = [0, 1, 2].map(function () { return L.el('div', 'bub'); });
+  var drops = [0, 1, 2, 3, 4, 5].map(function () { return L.el('div', 'drop'); });
+  var from = [[300, 445], [360, 445], [420, 445]], to = [[640, 235], [725, 225], [810, 235]];
+
+  function reset() {
+    sun.classList.remove('is-on'); cloud.classList.remove('is-on');
+    bubs.forEach(function (b, i) { b.style.opacity = 0; L.pos(b, from[i][0], from[i][1]); });
+    drops.forEach(function (d, i) { d.style.opacity = 0; L.pos(d, 630 + i * 38, 280); });
+  }
+
+  function run() {
+    reset();
+    L.caption(1, 'The sun <mark>warms</mark> the sea');
+    L.at(500, function () { sun.classList.add('is-on'); });
+    /* 2: the vapour rises and the cloud fills */
+    L.at(3200, function () { L.caption(2, 'Vapour gathers into a <mark>cloud</mark>'); });
+    bubs.forEach(function (b, i) {
+      L.move(3600 + i * 350, 2000, function (k) {
+        L.pos(b, from[i][0] + (to[i][0] - from[i][0]) * k, from[i][1] + (to[i][1] - from[i][1]) * k);
+        b.style.opacity = k < 0.15 ? k / 0.15 : k > 0.85 ? (1 - k) / 0.15 : 1;
+      });
+    });
+    L.at(5200, function () { cloud.classList.add('is-on'); });
+    /* 3: rain returns the water, the sun and the cloud calm down */
+    L.at(6800, function () { L.caption(3, 'Rain brings the water <mark>back</mark>'); sun.classList.remove('is-on'); });
+    drops.forEach(function (d, i) {
+      [0, 1].forEach(function (round) {
+        L.move(7300 + round * 1300 + (i % 3) * 220, 1000, function (k) {
+          L.pos(d, 630 + i * 38, 280 + 165 * k);
+          d.style.opacity = k < 0.1 ? k * 10 : k > 0.9 ? (1 - k) * 10 : 1;
+        }, null, true);
+      });
+    });
+    L.at(10200, function () { cloud.classList.remove('is-on'); });
+    /* the last frame equals the first: caption gone, cloud faint, nothing in the air */
+    L.at(11000, function () { L.caption(null); });
+  }
+
+  reset();
+  L.go(12000, run);
+})();
+</script>
+</body>
+</html>

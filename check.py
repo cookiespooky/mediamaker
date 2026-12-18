@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""The media maker's own check: run it after setup and before every commit.
+
+    python3 check.py            # everything
+    python3 check.py --quick    # without rendering (no Chrome needed)
+
+1. Tools on the machine: node 22+, ffmpeg, Chrome (reported, never installed).
+2. Syntax: every Python file compiles, every .js/.mjs passes `node --check`.
+3. Formats: engine/formats.js is the one source (Node reads it; no size of a format is written elsewhere).
+4. Rendering: a frame of the voiced example, frames of the loop example and its seam (first frame = last frame),
+   two still templates drawn from examples/stills/, and a template with TODO places refused.
+5. Private data, stop words 0: no home paths; no word of the owner's list ~/.config/mediamaker/private-words
+   (regular expressions, one a line; MEDIAMAKER_PRIVATE_WORDS overrides) and no name of a person from the vaults
+   listed in ~/.config/mediamaker/name-vaults (their personalities/ and contacts/). The lists live outside the
+   repository, so they never ship.
+Nothing here calls a paid service.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+FAILS = []
+
+
+def ok(cond, what):
+    print(("  ok   " if cond else "  FAIL ") + what)
+    if not cond:
+        FAILS.append(what)
+
+
+def run(*cmd, **kw):
+    done = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, **kw)
+    if done.returncode and "--verbose" in sys.argv:
+        print("    $ " + " ".join(map(str, cmd)) + "\n    " + (done.stderr or done.stdout)[-600:].replace("\n", "\n    "))
+    return done
+
+
+def shipped():
+    """The files a commit would carry: tracked plus untracked that .gitignore lets through."""
+    out = run("git", "ls-files", "--cached", "--others", "--exclude-standard").stdout.split("\n")
+    return [ROOT / f for f in out if f and (ROOT / f).is_file()]
+
+
+def check_machine():
+    print("machine")
+    node = shutil.which("node")
+    ver = run("node", "--version").stdout.strip() if node else ""
+    ok(node and int(ver.lstrip("v").split(".")[0]) >= 22, f"node 22+ ({ver or 'missing'})")
+    ok(shutil.which("ffmpeg"), "ffmpeg")
+    chrome = run("node", "-e", "import('./tools/formats.mjs').then(m => console.log(m.findChrome()))")
+    ok(chrome.returncode == 0, "Chrome or Chromium (CHROME=<path> to point at one)")
+
+
+def check_syntax():
+    print("syntax")
+    bad = [p for p in ROOT.rglob("*.py") if ".git" not in p.parts and run(sys.executable, "-m", "py_compile", str(p)).returncode]
+    ok(not bad, "Python compiles" + (f": {', '.join(map(str, bad))}" if bad else ""))
+    bad = [p for p in list((ROOT / "tools").glob("*.mjs")) + list((ROOT / "engine").glob("*.js"))
+           if run("node", "--check", str(p)).returncode]
+    ok(not bad, "JavaScript parses" + (f": {', '.join(map(str, bad))}" if bad else ""))
+
+
+def check_formats():
+    print("formats")
+    got = run("node", "-e", "import('./tools/formats.mjs').then(m => console.log(Object.entries(m.FORMATS)"
+                            ".map(([k, f]) => k + ' ' + f.width + 'x' + f.height).join(',')))")
+    ok(got.stdout.strip() == "vertical 1080x1920,landscape 1920x1080,square 1080x1080,portrait 1080x1350",
+       "engine/formats.js: four formats " + got.stdout.strip())
+    # a format's covered strips are numbers of formats.js only: the engine and the templates carry none
+    stray = [str(p.relative_to(ROOT)) for p in list((ROOT / "engine").glob("reel.*")) + list((ROOT / "templates").glob("*"))
+             if re.search(r"\b(?:230|480)px\b", p.read_text(encoding="utf-8"))]
+    ok(not stray, "no platform zone is hard-coded" + (f": {', '.join(stray)}" if stray else ""))
+
+
+def same_png(a, b):
+    return Path(a).read_bytes() == Path(b).read_bytes()
+
+
+def check_render():
+    print("rendering")
+    ex = ROOT / "examples"
+    r = run("node", "tools/record.mjs", "examples/voiced", "--shot", "5", timeout=180)
+    ok(r.returncode == 0 and (ex / "voiced/out/shot-5.png").exists(), "voiced example: a frame at 5 s")
+    r = run("node", "tools/record.mjs", "examples/voiced", "--sheet", timeout=180)
+    ok(r.returncode == 0 and "page warnings" not in r.stderr, "voiced example: the sheet, no page warnings")
+    loop = ex / "loop/out"
+    r = run("node", "tools/record.mjs", "examples/loop", "--shot", "0,6,11.966", timeout=180)
+    ok(r.returncode == 0, "loop example: frames at 0, 6 and the last")
+    ok(r.returncode == 0 and same_png(loop / "shot-0.png", loop / "shot-11.966.png")
+       and not same_png(loop / "shot-0.png", loop / "shot-6.png"), "loop example: the last frame equals the first (the seam)")
+    for name in ("post-card", "preview"):
+        r = run("node", "tools/still.mjs", f"examples/stills/{name}.html", timeout=120)
+        ok(r.returncode == 0 and (ex / f"stills/{name}.png").exists(), f"still template drawn: {name}")
+    with tempfile.TemporaryDirectory() as tmp:
+        page = Path(tmp) / "card" / "card.html"
+        r = run("node", "tools/still.mjs", "new", "carousel", str(page))
+        ok(r.returncode == 0 and page.exists(), "still.mjs new copies a template")
+        r = run("node", "tools/still.mjs", str(page))
+        ok(r.returncode == 1 and "TODO" in r.stderr and not page.with_suffix(".png").exists(), "a template with TODO places is refused")
+        r = run(sys.executable, "tools/new.py", str(Path(tmp) / "ch"), "demo", "--title", "Demo", "--format", "landscape")
+        made = Path(tmp) / "ch" / "demo" / "reel.html"
+        ok(r.returncode == 0 and made.exists() and 'data-format="landscape"' in made.read_text(encoding="utf-8")
+           and (Path(tmp) / "ch" / "engine" / "formats.js").exists(), "new.py starts a landscape video with its engine")
+
+
+def check_private():
+    print("private data")
+    generic = re.compile(r"/Users/[A-Za-z]|/home/[a-z]|C:\\Users\\[A-Za-z]")
+    conf = Path.home() / ".config" / "mediamaker"
+    words_file = Path(os.environ.get("MEDIAMAKER_PRIVATE_WORDS", conf / "private-words"))
+    fixed = []
+    if words_file.is_file():
+        fixed = [re.compile(w.strip(), re.I) for w in words_file.read_text(encoding="utf-8").splitlines()
+                 if w.strip() and not w.startswith("#")]
+    else:
+        print(f"  note: no private word list at {words_file}; only home paths are checked")
+    names = []
+    vaults = conf / "name-vaults"
+    for vault in (vaults.read_text(encoding="utf-8").split() if vaults.is_file() else []):
+        for folder in ("personalities", "contacts"):
+            for note in Path(vault, folder).glob("*.md"):
+                for word in note.stem.split():
+                    if len(word) >= 4 and word[0].isupper() and word.isalpha():
+                        names.append(re.compile(rf"(?<!\w){re.escape(word)}(?!\w)", re.I))
+    found = []
+    for f in shipped():
+        if f.resolve() == Path(__file__).resolve():
+            continue
+        try:
+            text = f.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for n, line in enumerate(text.splitlines(), 1):
+            if generic.search(line) or any(p.search(line) for p in fixed + names):
+                found.append(f"{f.relative_to(ROOT)}:{n}")
+    for place in found:
+        print(f"    {place}")
+    ok(not found, f"stop words: {len(found)} ({len(fixed)} private words, {len(names)} names checked)")
+
+
+def main():
+    check_machine()
+    check_syntax()
+    check_formats()
+    if "--quick" not in sys.argv:
+        check_render()
+    check_private()
+    print("all checks passed" if not FAILS else f"{len(FAILS)} failed")
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
