@@ -1,5 +1,9 @@
 # Setup — for the person's model
 
+This needs a terminal on the person's own computer (Codex, Claude Code). If you run in a chat sandbox without a
+browser or internet, say so plainly: you can draft the script and the HTML page there, but recording waits for such
+an agent.
+
 Look at the machine first and install only what is missing; say what goes where before installing it.
 
 ## To render (required)

@@ -15,6 +15,9 @@ records the video or renders the image.
 - **One style file**: colours and font in `style.css`, read by every video, loop and image of a channel.
 - **Recommendations** for the model: how a watched video is built, how to draw scenes and loops, how to voice.
 
+**Where it runs**: an agent with a terminal on your own computer — Codex (CLI or app) or Claude Code. A chat in the
+browser (ChatGPT, Claude.ai) cannot record a video: its sandbox has no Chrome and no internet.
+
 ## Start
 
 Show your model this repository and say what you want:
