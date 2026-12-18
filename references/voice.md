@@ -1,11 +1,12 @@
 # Voice
 
-Two engines in one `tools/voice.py` (`ENGINES`: one class each — another engine is one more class); both write `voice/voice.wav` and `voice/beats.json` the same way, so
-`marks.py` and the page do not care which one spoke.
+Three voices. Two engines in one `tools/voice.py` (`ENGINES`: one class each — another engine is one more class);
+both write `voice/voice.wav` and `voice/beats.json` the same way, so `marks.py` and the page do not care which one
+spoke. The third is the person's own recording, taken by `marks.py --own` («Your own voice» below).
 
 | | Silero v4 (draft) | Yandex SpeechKit v3 (final) |
 |---|---|---|
-| cost | free, local | per character; `voice.py` prints the count |
+| cost | free, local | per request of up to 250 characters: `voice.py` sends one beat a request and prints the count; `general` model 0.1626 ₽ with VAT (price page, 12.2026) — a 9-beat video ≈ 1.5 ₽ |
 | sound | synthetic, stress sometimes wrong | natural, own phrase pauses and stress |
 | voices (ru, male) | `eugene`, `aidar` | `alexander`, `ermil`, `zahar`, `kirill`, `filipp` |
 | speed | `--rate x-slow…x-fast` (`medium`) | `--rate 0.1…3.0` (`1.0`); 1.2–1.3 still natural |
@@ -32,6 +33,24 @@ On Apple Silicon or Linux a current torch works; numpy < 2 only for torch 2.2. T
 same variables. No key is ever written into a video folder.
 
 **marks.py**: `uv` and the faster-whisper `small` model (downloaded on the first run into `~/.cache/huggingface`).
+
+## Your own voice
+
+Often the best voice: the person's own, read from the subtitles.
+
+1. The scenes are agreed (step 3 of `AGENTS.md`): the speech column will not change any more.
+2. The person reads the speech column of `script.md` in order, beat after beat, into a phone or a microphone, in one
+   recording. Pauses between beats, a slip and a repeated word are fine; the words should be the ones written.
+   Reading along with the page helps: open `reel.html`, play — the subtitles run on the estimate.
+3. `tools/marks.py <folder> --own <recording>` (m4a, wav, mp3 — whatever ffmpeg reads). It makes `voice/voice.wav`
+   (48 kHz mono, loudness normalised), hears every word, matches the whole recording to all beats at once, writes
+   `voice/beats.json` (each beat from its first word to its last, ±0.12 s) and the marks into `reel.html`.
+4. It prints «heard N/M» per beat. A beat marked «little heard» was skipped or read differently: listen to it, re-record
+   the whole reading or fix the text in the script, run again.
+5. Record as usual. An edit of the speech after this means reading it again and running `--own` again.
+
+Measured on the voiced example, its voice taken as a «recording» (1.5 s of silence first, AAC): every word found,
+word starts within 0.1 s of the usual marks (median), 0.45 s at most.
 
 ## What was learned
 

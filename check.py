@@ -7,6 +7,8 @@
 1. Tools on the machine: node 22+, ffmpeg, Chrome (reported, never installed).
 2. Syntax: every Python file compiles, every .js/.mjs passes `node --check`.
 3. Formats: engine/formats.js is the one source (Node reads it; no size of a format is written elsewhere).
+   Own voice: marks.py's matching of a person's recording to the beats, on the voiced example's heard words
+   with one beat left unread (no whisper needed).
 4. Rendering: a frame of the voiced example, frames of the loop example and its seam (first frame = last frame),
    two still templates drawn from examples/stills/, and a template with TODO places refused.
 5. Private data, stop words 0: no home paths; no word of the owner's list ~/.config/mediamaker/private-words
@@ -75,6 +77,27 @@ def check_formats():
     stray = [str(p.relative_to(ROOT)) for p in list((ROOT / "engine").glob("reel.*")) + list((ROOT / "templates").glob("*"))
              if re.search(r"\b(?:230|480)px\b", p.read_text(encoding="utf-8"))]
     ok(not stray, "no platform zone is hard-coded" + (f": {', '.join(stray)}" if stray else ""))
+
+
+def check_own_voice():
+    print("own voice")
+    import json
+    sys.path.insert(0, str(ROOT / "tools"))
+    import marks
+    import sync
+    ex = ROOT / "examples/voiced"
+    beats = sync.beats_from((ex / "script.md").read_text(encoding="utf-8"))
+    pairs = sync.pronunciation_for(ex)
+    words = json.loads((ex / "voice/words.json").read_text(encoding="utf-8"))["beats"]
+    # the recording as whisper would hear it: two seconds of silence first, the middle beat never read
+    heard = [(marks.norm(w["w"]), w["t0"] + 2, w["t1"] + 2) for i, b in enumerate(words) if i != 1
+             for w in b["words"] if marks.norm(w["w"])]
+    vb, per = marks.own_beats(beats, pairs, heard)
+    ok(len(vb) == len(beats) and all(a["t1"] <= b["t0"] for a, b in zip(vb, vb[1:])),
+       "beats follow each other without overlap")
+    ok(abs(vb[0]["t0"] - (words[0]["words"][0]["t0"] + 2 - marks.PAD)) < 0.01, "the first beat starts on its first word")
+    ok(per[1][1] == 0 and vb[0]["t1"] <= vb[1]["t0"] < vb[1]["t1"] <= vb[2]["t0"],
+       "an unread beat gets its time between its neighbours")
 
 
 def same_png(a, b):
@@ -147,6 +170,7 @@ def main():
     check_machine()
     check_syntax()
     check_formats()
+    check_own_voice()
     if "--quick" not in sys.argv:
         check_render()
     check_private()

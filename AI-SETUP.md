@@ -17,6 +17,7 @@ examples and two still images, and ends with `all checks passed`. Nothing in it 
 ## To voice (only for voiced videos)
 
 - **uv** — `marks.py` runs through it and fetches faster-whisper itself on the first run (the model is about 500 MB).
+- **The person's own voice** needs only `uv` and the word-marks model above: no PyTorch, no key.
 - **Silero, the free local draft voice** — ask first: PyTorch is about 700 MB. The environment lives in
   `~/.cache/reels-tts/` (`references/voice.md`, «Setup»: three commands). Russian voices.
 - **Yandex SpeechKit, the paid final voice** — optional. A Yandex Cloud billing account and a key, given as

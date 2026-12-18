@@ -4,8 +4,9 @@ Animated videos and reusable image templates, made together with an AI model tha
 result in words or show an example; the model draws an HTML page first, you approve it, and only then the tool
 records the video or renders the image.
 
-- **Voiced videos**: a script table → HTML scenes → a draft voice (Silero, free) or a final one (Yandex SpeechKit,
-  paid) → word marks → MP4. Every animation starts on a word of the voice; subtitles follow it word by word.
+- **Voiced videos**: a script table → HTML scenes → a voice → word marks → MP4. The voice is a free synthetic one
+  (Silero), a better one from Yandex SpeechKit (about one or two roubles a video), or your own: read the subtitles
+  into your phone, and every animation lands on your words. Subtitles follow the voice word by word.
 - **Silent seamless loops**: a moving scheme whose last frame equals its first, recorded frame by frame on the page's
   own clock, so every frame is exact.
 - **Images from templates**: a cover, a post card, a link preview, a carousel frame — and new templates in your
@@ -44,8 +45,8 @@ node tools/still.mjs new post-card my-channel/card/card.html
 node tools/still.mjs my-channel/card/card.html --safe     # → card.png and out/card-safe.png
 ```
 
-Silero is the local draft voice. SpeechKit costs money per character: the model names the count and waits for
-your word. See [references/voice.md](references/voice.md).
+Silero is the local draft voice. SpeechKit is billed per request (one beat, up to 250 characters): the model names
+the count and waits for your word. Your own voice: `tools/marks.py my-channel/demo --own reading.m4a`. See [references/voice.md](references/voice.md).
 
 The paid kit «Продажи в Threads и Reels» uses this media maker together with a product page, payments, scheduled posts and analytics: https://vibecodeings.github.io/sales/
 

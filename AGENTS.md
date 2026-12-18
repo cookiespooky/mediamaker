@@ -29,8 +29,11 @@ and refreshed by `new.py`), and one folder per video, loop or image.
    Image: `node tools/still.mjs new <template> <channel>/<name>/<name>.html`.
 3. **Show it.** Open the page in Chrome, or render checking frames: `node tools/record.mjs <folder> --sheet` (voiced),
    `--shot 0,3,7` (either). Look at the frames yourself first. Change the page until the person agrees.
-4. **Voice** (voiced only), after the scenes are agreed: Silero first; SpeechKit only on the person's word, with the
-   character count named first (`references/voice.md`). Then `marks.py` — the scenes move onto the real voice.
+4. **Voice** (voiced only), after the scenes are agreed. Three ways, offer them all: Silero (free), SpeechKit (paid,
+   about 0.16 ₽ a beat — only on the person's word, with the count named first), or the person's own voice: they
+   read the speech column in order into a phone or a microphone, and `tools/marks.py <folder> --own <recording>`
+   puts the scenes on their words (`references/voice.md`). After Silero or SpeechKit, `marks.py` — the scenes move
+   onto the real voice.
 5. **Record or render**: `node tools/record.mjs <folder>` → `<folder>/out/<name>.mp4`;
    `node tools/still.mjs <page.html> [--safe]` → PNG. Take one frame out of the mp4 and look at it before you
    report it done.

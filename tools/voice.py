@@ -5,7 +5,7 @@
     ... --engine speechkit --speaker alexander [--rate 1.0] [--role neutral]
     ... --sample "text"            # one phrase into voice/samples/<engine>-<speaker>-<rate>.wav
 
-SpeechKit spends money (billed per character) - run it on the owner's word. Its keys, first found wins:
+SpeechKit spends money (API v3: billed per request of up to 250 characters, one beat a request) - run it on the owner's word. Its keys, first found wins:
 YC_API_KEY or YC_IAM_TOKEN, and YC_FOLDER_ID, from the environment; then ~/.config/mediamaker/config.json
 ({"speechkit": {"api_key": "…", "folder_id": "…"}}); then the `yc` CLI. It reads a whole beat at once and makes its own pauses;
 stress is marked with «+» before the vowel in the pronunciation list (зам+ок), a pause with sil<[300]>.
@@ -70,7 +70,7 @@ class SpeechKit:
             token = yc('iam', 'create-token')
         self.auth = f'Api-Key {key}' if key else f'Bearer {token}'
         self.folder = os.environ.get('YC_FOLDER_ID') or conf.get('folder_id') or ('' if key else yc('config', 'get', 'folder-id'))
-        self.chars = 0
+        self.chars = self.sent = 0
 
     def beat(self, line, speaker, rate, role=None):
         return trim(self.say(line, speaker, rate, role))
@@ -92,6 +92,7 @@ class SpeechKit:
                         sys.exit(f"SpeechKit: {msg['error']}")
                     pcm += base64.b64decode(msg['result']['audioChunk']['data'])
         self.chars += len(text)
+        self.sent += 1
         return np.frombuffer(pcm, np.int16).astype(np.float32) / 32768.0
 
 
@@ -186,7 +187,8 @@ def main():
         {'speaker': a.speaker, 'rate': a.rate, 'role': a.role, 'engine': a.engine, 'beats': beats},
         ensure_ascii=False, indent=1), encoding='utf-8')
     paid = engine['e'].chars if 'e' in engine else 0
-    print(f'voice/voice.wav: {t:.2f} s, {len(beats)} beats' + (f', {a.engine}: {paid} paid characters' if Engine.paid else ''))
+    sent = engine['e'].sent if 'e' in engine else 0
+    print(f'voice/voice.wav: {t:.2f} s, {len(beats)} beats' + (f', {a.engine}: {sent} paid requests, {paid} characters' if Engine.paid else ''))
 
 
 if __name__ == '__main__':

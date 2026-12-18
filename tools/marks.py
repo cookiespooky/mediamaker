@@ -6,6 +6,8 @@
 """Find when every word of a reel is spoken, and put the marks into reel.html.
 
     tools/marks.py [reel-folder] [--model small]
+    tools/marks.py [reel-folder] --own recording.m4a     # the person's own voice instead of voice.py
+
 
 Takes voice/voice.wav and voice/beats.json (from voice.py) and the beats of script.md.
 faster-whisper hears the words with their times; each beat's heard words are matched to
@@ -14,6 +16,12 @@ the words the voice was given («Для синтеза»), and those back to the
 its neighbours, by syllables. Writes voice/words.json and the VOICE block of reel.html
 (/* VOICE:start */ … /* VOICE:end */): the page then runs on the voice, not its estimate.
 Works for any voice, SpeechKit included: it needs only the sound and the text.
+
+--own takes the person's own recording (any format ffmpeg reads: a phone's m4a, wav, mp3) of the speech column read
+in order, pauses and retakes of a word allowed. It becomes voice/voice.wav (48 kHz mono, loudness normalised); the
+whole recording is matched to the words of all beats at once, and each beat starts on its first word and ends on its
+last, so voice/beats.json is written here instead of by voice.py. A beat the person skipped gets its time between
+its neighbours, by syllables: listen to that beat, re-record, run again.
 """
 import argparse
 import difflib
@@ -88,17 +96,59 @@ def fill(times, weights, t0, t1):
     return times
 
 
+PAD = 0.12  # seconds a beat starts before its first word and ends after its last, in the person's own recording
+
+
+def own_beats(beats, pairs, heard):
+    """The person's recording: every voiced word of every beat matched to the heard words at once.
+
+    Returns the beats as voice.py would write them (n, t0, t1, text) and, per beat, the word times and the number
+    of words heard. Words not heard get times between their neighbours by syllables; a beat's bounds are its words'."""
+    flat = []  # (token, beat index, speech word index)
+    for bi, b in enumerate(beats):
+        _, tokens = voiced_tokens(b['say'], pairs)
+        flat += [(t, bi, o) for t, o in tokens]
+    times = [None] * len(flat)
+    sm = difflib.SequenceMatcher(a=[t for t, _, _ in flat], b=[h[0] for h in heard], autojunk=False)
+    for blk in sm.get_matching_blocks():
+        for k in range(blk.size):
+            h = heard[blk.b + k]
+            times[blk.a + k] = (h[1], h[2])
+    found = [t is not None for t in times]
+    t_end = heard[-1][2] if heard else 1.0
+    times = fill(times, [syl(t) for t, _, _ in flat], 0.0, t_end)
+    vb, per = [], []
+    for bi, b in enumerate(beats):
+        mine = [k for k, f in enumerate(flat) if f[1] == bi]
+        t0 = max(0.0, times[mine[0]][0] - PAD)
+        t1 = times[mine[-1]][1] + PAD
+        if vb:  # the gap between two beats is split, never shared
+            t0 = max(t0, vb[-1]['t1'])
+        vb.append({'n': bi, 't0': round(t0, 3), 't1': round(t1, 3), 'text': b['say']})
+        per.append(([(times[k], flat[k][2]) for k in mine], sum(found[k] for k in mine), len(mine)))
+    return vb, per
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('folder', nargs='?', default='.')
     ap.add_argument('--model', default='small')
+    ap.add_argument('--own', metavar='RECORDING', help="the person's own reading of the speech; writes voice.wav and beats.json")
     a = ap.parse_args()
     folder = Path(a.folder).resolve()
     text = (folder / 'script.md').read_text(encoding='utf-8')
     beats, pairs = sync.beats_from(text), sync.pronunciation_for(folder)
-    vb = json.loads((folder / 'voice/beats.json').read_text(encoding='utf-8'))['beats']
-    if len(vb) != len(beats):
-        sys.exit(f'voice has {len(vb)} beats, script.md {len(beats)}: run sync.py and voice.py again')
+    if a.own:
+        src = Path(a.own).resolve()
+        if not src.is_file():
+            sys.exit(f'{a.own}: no such recording')
+        (folder / 'voice').mkdir(exist_ok=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(src), '-vn', '-ac', '1', '-ar', '48000',
+                        '-af', 'loudnorm=I=-16:TP=-1.5', '-c:a', 'pcm_s16le', str(folder / 'voice/voice.wav')], check=True)
+    else:
+        vb = json.loads((folder / 'voice/beats.json').read_text(encoding='utf-8'))['beats']
+        if len(vb) != len(beats):
+            sys.exit(f'voice has {len(vb)} beats, script.md {len(beats)}: run sync.py and voice.py again')
 
     from faster_whisper import WhisperModel
     model = WhisperModel(a.model, device='cpu', compute_type='int8')
@@ -106,6 +156,22 @@ def main():
     segs, _ = model.transcribe(load_audio(folder / 'voice/voice.wav'), language='ru', word_timestamps=True,
                                vad_filter=False, beam_size=5)
     heard = [(norm(w.word), w.start, w.end) for s in segs for w in (s.words or []) if norm(w.word)]
+
+    if a.own:
+        vb, per = own_beats(beats, pairs, heard)
+        (folder / 'voice/beats.json').write_text(json.dumps(
+            {'engine': 'own', 'source': src.name, 'beats': vb}, ensure_ascii=False, indent=1), encoding='utf-8')
+        result = []
+        for b, v, (wt, matched, total) in zip(beats, vb, per):
+            speech = [w for w in b['say'].split() if w != '-']
+            words = []
+            for i, w in enumerate(speech):
+                own = [t for t, o in wt if o == i]
+                words.append({'w': w, 't0': round(min(x[0] for x in own), 3), 't1': round(max(x[1] for x in own), 3)})
+            result.append({'id': b['id'], 't0': v['t0'], 't1': v['t1'], 'words': words})
+            flag = '' if matched * 2 >= total else '  <- little heard: listen, re-record this beat'
+            print(f"{b['id']:6} {v['t1'] - v['t0']:5.2f} s  heard {matched}/{total} words{flag}")
+        return write_voice(folder, result)
 
     result = []
     for b, v in zip(beats, vb):
@@ -127,6 +193,10 @@ def main():
         result.append({'id': b['id'], 't0': v['t0'], 't1': v['t1'], 'words': words})
         print(f"{b['id']:6} {v['t1'] - v['t0']:5.2f} s  heard {matched}/{len(tokens)} words")
 
+    write_voice(folder, result)
+
+
+def write_voice(folder, result):
     voice = {'src': 'voice/voice.wav', 'beats': result}
     (folder / 'voice/words.json').write_text(json.dumps(voice, ensure_ascii=False, indent=1), encoding='utf-8')
     html = folder / 'reel.html'
