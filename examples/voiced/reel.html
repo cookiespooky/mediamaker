@@ -13,10 +13,9 @@ const VOICE = {"src": "voice/voice.wav", "beats": [{"id": "hook", "t0": 0.25, "t
 /* VOICE:end */
 const plant=`<path id="ground" class="ln" pathLength="1" d="M80 500 Q395 450 710 500"/><g id="seed"><ellipse class="fm ln" cx="395" cy="450" rx="65" ry="42" transform="rotate(-12 395 450)"/></g><path id="root" class="ln" pathLength="1" d="M395 465 Q380 535 430 610"/><path id="stem" class="ln" pathLength="1" d="M395 430 Q390 300 420 190"/><path id="leaf" class="fm ln" d="M410 270 Q520 205 545 300 Q465 340 410 270 M405 330 Q300 275 275 370 Q350 400 405 330"/>`;
 const SCENES={
- hook:{svg:plant,update(q,lt,b){show(q('seed'),kb(lt,wt(b,'семени'),.5),30);draw(q('ground'),k(lt,wt(b,'план'),.8));q('root').style.opacity=0;q('stem').style.opacity=0;q('leaf').style.opacity=0;}},
+ hook:{sounds:[{word:'семени',name:'pop'}],svg:plant,update(q,lt,b){show(q('seed'),kb(lt,wt(b,'семени'),.5),30);draw(q('ground'),k(lt,wt(b,'план'),.8));q('root').style.opacity=0;q('stem').style.opacity=0;q('leaf').style.opacity=0;}},
  s1:{svg:plant,update(q,lt,b){draw(q('ground'),1);show(q('seed'),1);draw(q('root'),k(lt,wt(b,'корень'),.9));q('stem').style.opacity=0;q('leaf').style.opacity=0;}},
- s2:{svg:plant+`<circle id="sun" class="fm ln" cx="650" cy="100" r="60"/>`,update(q,lt,b){draw(q('ground'),1);show(q('seed'),1);draw(q('root'),1);draw(q('stem'),k(lt,wt(b,'свету'),.8));show(q('leaf'),kb(lt,wt(b,'листья'),.5),25);show(q('sun'),kb(lt,wt(b,'свету'),.5),20);}}
+ s2:{sounds:[{word:'листья',name:'hit'}],svg:plant+`<circle id="sun" class="fm ln" cx="650" cy="100" r="60"/>`,update(q,lt,b){draw(q('ground'),1);show(q('seed'),1);draw(q('root'),1);draw(q('stem'),k(lt,wt(b,'свету'),.8));show(q('leaf'),kb(lt,wt(b,'листья'),.5),25);show(q('sun'),kb(lt,wt(b,'свету'),.5),20);}}
 };
 Reel.start({STEPS,BEATS,VOICE,SCENES});
 </script></body></html>
-

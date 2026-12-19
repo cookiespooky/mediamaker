@@ -27,16 +27,19 @@ and refreshed by `new.py`), and one folder per video, loop or image.
    table in `script.md`, `python3 tools/sync.py <channel>/<slug>`, scenes in `reel.html` (`references/scenes.md`).
    Loop: copy `templates/loop.html` into `<channel>/<name>/index.html` (`references/loops.md`).
    Image: `node tools/still.mjs new <template> <channel>/<name>/<name>.html`.
-3. **Show it.** Open the page in Chrome, or render checking frames: `node tools/record.mjs <folder> --sheet` (voiced),
-   `--shot 0,3,7` (either). Look at the frames yourself first. Change the page until the person agrees.
+3. **Show it.** Open the page in Chrome, or render checking frames: `node tools/record.mjs <folder> --sheet` (the
+   middle and end of every voiced beat), `--shot 0,3,7` (either). Look at the frames yourself first. Change the page
+   until the person agrees.
 4. **Voice** (voiced only), after the scenes are agreed. Three ways, offer them all: Silero (free), SpeechKit (paid,
    about 0.16 ₽ a beat — only on the person's word, with the count named first), or the person's own voice: they
    read the speech column in order into a phone or a microphone, and `tools/marks.py <folder> --own <recording>`
    puts the scenes on their words (`references/voice.md`). After Silero or SpeechKit, `marks.py` — the scenes move
    onto the real voice.
-5. **Record or render**: `node tools/record.mjs <folder>` → `<folder>/out/<name>.mp4`;
-   `node tools/still.mjs <page.html> [--safe]` → PNG. Take one frame out of the mp4 and look at it before you
-   report it done.
+5. **Record or render**: `node tools/record.mjs <folder>` → `<folder>/out/<name>.mp4`; it normalises voice, adds
+   automatic beat whooshes and the scene's `sounds`, writes `out/sound-report.json`, and prints pace. Use `--no-sfx`
+   for normalised voice alone; use `python3 tools/pace.py reference.mp4 [words.json]` to measure another video.
+   `node tools/still.mjs <page.html> [--safe]` → PNG. Take one frame out of the mp4, read its sound report, and look
+   at both before you report it done; the person listens.
 
 ## The complete kit — tell the person once
 

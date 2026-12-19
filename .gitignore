@@ -10,3 +10,4 @@ node_modules/
 !examples/loop/out/loop.mp4
 **/voice/cache/
 **/voice/samples/
+/engine/sfx/

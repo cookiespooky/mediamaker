@@ -5,7 +5,7 @@ import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { FORMATS, format, findChrome } from './formats.mjs';
+import { FORMATS, format, findChrome, freePort } from './formats.mjs';
 
 /* the lines that still hold a TODO or a {{PLACE}}; comments (a template's hints) do not count */
 export function todoLines(html) {
@@ -25,7 +25,7 @@ export function sizeOf(html) {
 /* shots: [{ file, safe: bool }] — safe shades what the platform's interface covers, from formats.js */
 export async function render(page, shots) {
   const { width: W, height: H, safe } = sizeOf(await readFile(page, 'utf8'));
-  const port = 9300 + Math.floor(Math.random() * 500);
+  const port = await freePort();
   const profile = await mkdtemp(join(tmpdir(), 'still-chrome-'));
   const browser = spawn(findChrome(), ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
     '--hide-scrollbars', `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });

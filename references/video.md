@@ -79,3 +79,12 @@ template, a page.
 A post or a description beside a video adds what the frames do not show — the premise, the evidence, the
 consequence, a link. It does not retell the frames. A frame of a silent loop carries no post text either: the loop
 is the picture, the post is the words.
+
+## Measure the pace
+
+Do not match a reference by feel alone. Run `python3 tools/pace.py reference.mp4` (add its `words.json` only when
+word marks already exist), then record ours and run `python3 tools/pace.py ours.mp4 voice/words.json`. Compare
+duration, visual hits, motion, longest still stretch and, when available, speech pace and first-word time. Before
+hand-over, ours should be within about 20% of the reference's measured pace. Useful defaults without a reference:
+one visual hit every 1–1.5 seconds, no still stretch much longer than one second outside a deliberate pause, and
+the voice beginning at the first frame.

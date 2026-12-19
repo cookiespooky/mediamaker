@@ -26,6 +26,21 @@ for every frame, in any order (scrubbing, recording).
 | `draw(el, p)` | draws a path with `pathLength="1"` to share `p`; hidden at 0 (no stray round cap) |
 | `show(el, p, dy)` | fades in and slides up by `dy` |
 
+A scene can also ask for a sound without changing the owner's script table:
+
+```js
+s1: {
+  sounds: [{ word: 'card', name: 'pop' }, { word: 'result', name: 'hit' }],
+  svg: `…`,
+  update(q, lt, b) { … },
+},
+```
+
+Names are `whoosh`, `pop`, `tick`, `hit`, and `riser`. `word` is a prefix resolved like `wt`; `at` may instead be
+seconds from the beat's start. The recorder adds a whoosh before every beat change and thins hand cues so they do
+not crowd the voice. A riser starts 1.6 seconds before its named moment. Keep `hit` and `riser` for the few largest
+moments.
+
 ## Classes (engine/reel.css; colours from the channel's style.css)
 
 `ln` — a line (ink, 5 units, round caps); fills: `fw` card, `fm` mark, `fs` soft, `fi` ink; `no` — red stroke;
@@ -88,6 +103,10 @@ hook's last word), fill step by step and leave after the last step. A reel witho
 
 ## Checking
 
-`node tools/record.mjs <reel> --sheet` — the middle of every beat; `--sheet 1,3.5,4.6` — chosen seconds
+Give every element about 1.2 seconds to arrive; a shorter slot often leaves text half-entered.
+
+`node tools/record.mjs <reel> --sheet` — the middle and the frame just before the end of every beat, laid out in
+pairs; `--sheet 1,3.5,4.6` — chosen seconds
 (the hook's images one by one). Look for: overlap, text clipped or too small, a stray dot, a subtitle on two
-lines (the engine shrinks it), an empty scene, a card ending with a short word (the engine glues them).
+lines (the engine shrinks it), an empty scene, a card ending with a short word (the engine glues them). In every
+end frame, all text must be fully in.

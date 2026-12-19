@@ -39,11 +39,17 @@ python3 tools/new.py my-channel demo --title "How seeds grow"   # a voiced video
 python3 tools/sync.py my-channel/demo                     # the script table into the page
 node tools/record.mjs my-channel/demo --sheet             # checking frames
 node tools/record.mjs my-channel/demo                     # → my-channel/demo/out/demo.mp4
+node tools/record.mjs my-channel/demo --no-sfx            # normalised voice, without sound effects
+python3 tools/pace.py reference.mp4 [words.json]           # picture pace; speech pace when marks exist
 node tools/record.mjs examples/loop                       # a loop → examples/loop/out/loop.mp4
 node tools/still.mjs list                                 # still templates and their sizes
 node tools/still.mjs new post-card my-channel/card/card.html
 node tools/still.mjs my-channel/card/card.html --safe     # → card.png and out/card-safe.png
 ```
+
+Voiced recording normalises the voice to the house level, puts a short whoosh before beat changes, mixes any
+`sounds` declared by scenes, and writes `out/sound-report.json`. The default `--sheet` shows the middle and end of
+every beat in pairs; an explicit `--sheet 1,3.5,8` still uses exactly those seconds.
 
 Silero is the local draft voice. SpeechKit is billed per request (one beat, up to 250 characters): the model names
 the count and waits for your word. Your own voice: `tools/marks.py my-channel/demo --own reading.m4a`. See [references/voice.md](references/voice.md).

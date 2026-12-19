@@ -3,38 +3,43 @@
 //   node record.mjs [reel-folder]            # <reel>/out/<folder name>.mp4, the page's format, 30 fps
 //   node record.mjs [reel-folder] --shot 12  # one frame at second 12: <reel>/out/shot-12.png
 //   node record.mjs [reel-folder] --fps 60
-//   node record.mjs [reel-folder] --sheet    # the middle of every beat on one picture: <reel>/out/sheet.png
+//   node record.mjs [reel-folder] --sheet    # middle + end of every beat, in pairs: <reel>/out/sheet.png
 //   node record.mjs [reel-folder] --sheet 1.5,3,8   # or these seconds
+//   node record.mjs [reel-folder] --no-sfx   # normalised voice, without effects
 //
 // The page draws any moment by itself: window.REEL.render(t). The recorder opens reel.html?record
 // in headless Chrome, waits for REEL_READY (fonts loaded), and for each frame sets t and takes a
 // screenshot; ffmpeg joins the frames with voice/voice.wav (if the page runs on the voice).
 // Needs Google Chrome (or CHROME=<path>), ffmpeg and Node 22+ (global WebSocket).
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve, basename } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { readFileSync } from 'node:fs';
-import { format, findChrome } from './formats.mjs';
+import { dirname, join, resolve, basename } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
+import { format, findChrome, freePort } from './formats.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf('--' + name); return i < 0 ? def : args[i + 1]; };
 const folder = resolve(args.find((a, i) => !a.startsWith('--') && !(i > 0 && ['--fps', '--shot', '--sheet', '--format'].includes(args[i - 1]))) || '.');
 const FPS = +opt('fps', 30), SHOT = opt('shot'), SHEET = args.includes('--sheet') ? (opt('sheet') || '') : null;
+const NO_SFX = args.includes('--no-sfx');
 const page = readFileSync(join(folder, 'reel.html'), 'utf8');
 const { width: W, height: H } = format((page.match(/<html[^>]*data-format="([a-z]+)"/) || [, 'vertical'])[1]);
 const OUT = join(folder, 'out');
 await mkdir(OUT, { recursive: true });
 
 const chrome = findChrome();
-const port = 9300 + Math.floor(Math.random() * 500);
+const port = await freePort();
 const profile = await mkdtemp(join(tmpdir(), 'reel-chrome-'));
 const browser = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
   '--hide-scrollbars', '--mute-audio', `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const closed = new Promise(r => browser.on('exit', r));
 const done = async code => { browser.kill(); await closed; await rm(profile, { recursive: true, force: true, maxRetries: 5 }); process.exit(code); };
+process.on('uncaughtException', error => { console.error(error); void done(1); });
 
 let ws;
 for (let i = 0; i < 50 && !ws; i++) {
@@ -57,7 +62,8 @@ await send('Page.navigate', { url: pathToFileURL(join(folder, 'reel.html')).href
 for (let i = 0; i < 100 && !(await evaluate('!!window.REEL_READY').catch(() => false)); i++) await sleep(100);
 if (!(await evaluate('!!window.REEL_READY'))) { console.error('the page did not get ready'); await done(1); }
 await evaluate('Promise.all([...document.fonts].map(f => f.load().catch(() => null))).then(() => document.fonts.ready).then(() => true)');   // every declared face: a later beat must not catch a font mid-way
-const info = await evaluate('({ d: REEL.duration, voice: REEL.voice, warn: [...REEL.warnings], mids: REEL.beats.map(b => (b.t0 + b.end) / 2) })');
+const info = await evaluate(`({ d: REEL.duration, voice: REEL.voice, sounds: REEL.sounds, warn: [...REEL.warnings],
+  pairs: REEL.beats.flatMap(b => [(b.t0 + b.end) / 2, Math.max(b.t0, b.end - 0.1)]) })`);
 if (info.warn.length) console.warn('page warnings: ' + info.warn.join(' · '));
 
 const frame = async t => {
@@ -73,24 +79,24 @@ if (SHOT != null) {
 }
 
 if (SHEET != null) {
-  const times = SHEET.trim() && !SHEET.startsWith('--') ? SHEET.split(',').map(Number) : info.mids;
-  const cols = Math.min(5, times.length), rows = Math.ceil(times.length / cols);
+  const chosen = SHEET.trim() && !SHEET.startsWith('--');
+  const times = chosen ? SHEET.split(',').map(Number) : info.pairs;
+  const cols = chosen ? Math.min(5, times.length) : 2, rows = Math.ceil(times.length / cols);
   const file = join(OUT, 'sheet.png');
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-i', '-',
     '-vf', `scale=${Math.round(270 * W / Math.max(W, H) * 16 / 9)}:-2,tile=${cols}x${rows}:nb_frames=${times.length}:padding=6:color=white`, '-frames:v', '1', file], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (const t of times) ff.stdin.write(await frame(t));
   ff.stdin.end();
   await new Promise(r => ff.on('close', r));
-  console.log(`${file}: ${times.map(t => t.toFixed(1)).join(', ')} s`);
+  console.log(`${file}: ${times.length} frames${chosen ? '' : ' (middle + end of each beat)'}: ${times.map(t => t.toFixed(1)).join(', ')} s`);
   await done(0);
 }
 
 const file = join(OUT, basename(folder) + '.mp4');
-const audio = info.voice ? ['-i', join(folder, info.voice)] : [];
-const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-', ...audio,
+const picture = info.voice ? join(OUT, '.' + basename(folder) + '-picture.mp4') : file;
+const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
   '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(FPS),
-  ...(info.voice ? ['-c:a', 'aac', '-b:a', '192k', '-af', 'apad', '-shortest'] : ['-an']),
-  '-movflags', '+faststart', file], { stdio: ['pipe', 'inherit', 'inherit'] });
+  '-an', '-movflags', '+faststart', picture], { stdio: ['pipe', 'inherit', 'inherit'] });
 const n = Math.round(info.d * FPS);
 const started = Date.now();
 for (let f = 0; f < n; f++) {
@@ -100,5 +106,31 @@ for (let f = 0; f < n; f++) {
 }
 ff.stdin.end();
 const code = await new Promise(r => ff.on('close', r));
-console.log(`\r${file}: ${n} frames, ${info.d.toFixed(2)} s, ${info.voice ? 'with voice' : 'no voice'}, ${((Date.now() - started) / 1000).toFixed(0)} s to record`);
-await done(code);
+if (code) await done(code);
+
+if (info.voice) {
+  const work = await mkdtemp(join(OUT, '.sound-'));
+  const soundsFile = join(work, 'sounds.json');
+  const sounds = NO_SFX ? [] : info.sounds;
+  await writeFile(soundsFile, JSON.stringify(sounds));
+  const sfxDir = resolve(here, '../engine/sfx');
+  if (sounds.length) {
+    const made = spawnSync('python3', [join(here, 'sfx.py'), sfxDir], { stdio: 'inherit' });
+    if (made.status) { await rm(work, { recursive: true, force: true }); await done(made.status ?? 1); }
+  }
+  const words = join(folder, 'voice/words.json');
+  const mixArgs = [join(here, 'sound.py'), picture, join(folder, info.voice), file, join(OUT, 'sound-report.json'),
+    '--sounds', soundsFile, '--sfx-dir', sfxDir];
+  if (existsSync(words)) mixArgs.push('--words', words);
+  const mixed = spawnSync('python3', mixArgs, { stdio: 'inherit' });
+  await rm(work, { recursive: true, force: true });
+  await rm(picture, { force: true });
+  if (mixed.status) await done(mixed.status ?? 1);
+}
+
+console.log(`\r${file}: ${n} frames, ${info.d.toFixed(2)} s, ${info.voice ? (NO_SFX ? 'normalised voice, no effects' : `${info.sounds.length} planned effects`) : 'no voice'}, ${((Date.now() - started) / 1000).toFixed(0)} s to record`);
+const paceArgs = [join(here, 'pace.py'), file];
+const words = join(folder, 'voice/words.json');
+if (existsSync(words)) paceArgs.push(words);
+const paced = spawnSync('python3', paceArgs, { stdio: 'inherit' });
+await done(paced.status ?? 0);

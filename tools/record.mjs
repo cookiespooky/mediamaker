@@ -2,7 +2,7 @@
 // The one recorder: voiced pages (reel.html, REEL.render(t)) and silent loops (index.html on engine/loop.js,
 // the page clock HOW_TICK). It looks at the page and hands it to record-voiced.mjs or record-loop.mjs.
 //
-//   node tools/record.mjs <folder|page.html> [--format vertical|landscape|square|portrait] [--shot s[,s…]] [--fps 30]
+//   node tools/record.mjs <folder|page.html> [--format vertical|landscape|square|portrait] [--shot s[,s…]] [--fps 30] [--no-sfx]
 //
 // A folder means its reel.html, or for a loop the page of the format: index.html (landscape), vertical.html,
 // square.html, portrait.html. The mp4 and the frames go to <folder>/out/.
@@ -19,7 +19,7 @@ const args = process.argv.slice(2);
 const VALUED = new Set(['--format', '--shot', '--fps', '--port', '--sheet']);
 const first = args.find((a, i) => !a.startsWith('--') && !(i > 0 && VALUED.has(args[i - 1])));
 if (!first) {
-  console.error('usage: node tools/record.mjs <folder|page.html> [--format vertical|landscape|square|portrait] [--shot s] [--fps 30]');
+  console.error('usage: node tools/record.mjs <folder|page.html> [--format vertical|landscape|square|portrait] [--shot s] [--fps 30] [--no-sfx]');
   process.exit(2);
 }
 const rest = args.filter(a => a !== first);

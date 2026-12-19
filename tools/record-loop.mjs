@@ -14,7 +14,7 @@ import { readFile, mkdir, writeFile, rm, mkdtemp } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, extname, dirname, resolve, basename, relative, sep } from 'node:path';
-import { format, findChrome } from './formats.mjs';
+import { format, findChrome, freePort } from './formats.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (name, def) => { const i = argv.indexOf('--' + name); return i < 0 ? def : argv[i + 1]; };
@@ -45,7 +45,7 @@ const server = createServer(async (req, res) => {
 await new Promise(r => server.once('listening', r));
 const PORT = server.address().port;
 
-const port = 9300 + Math.floor(Math.random() * 500);
+const port = await freePort();
 await mkdir(OUT, { recursive: true });
 const profile = await mkdtemp(join(tmpdir(), 'loop-chrome-'));
 const browser = spawn(findChrome(), ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,

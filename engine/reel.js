@@ -8,7 +8,8 @@
    Scenes anchor to words, not seconds: wt(b, 'word') is when that word starts inside beat b,
    from an estimate until the voice exists, then from the voice's own word marks.
 
-   Helpers for scenes (global): wt, k, kb, lerp, clamp, draw, show. See references/scenes.md. */
+   A scene may declare sounds: [{ word: 'result', name: 'pop' }]. The recorder adds
+   those to automatic whooshes at beat changes. See references/scenes.md. */
 
 const RU = (document.documentElement.lang || 'ru').startsWith('ru');
 const ENGINE_SRC = document.currentScript && document.currentScript.src;
@@ -47,6 +48,35 @@ function wt(b, prefix) {
   const w = b.words.find(x => clean(x.w).toLowerCase().startsWith(prefix.toLowerCase()));
   if (!w) { WARN.add(TEXT.noWord(b.id, prefix)); return 0; }
   return w.t0 - b.t0;
+}
+
+const SOUND_NAMES = new Set(['whoosh', 'pop', 'tick', 'hit', 'riser']);
+function soundPlan(beats, scenes) {
+  const cuts = beats.slice(1).map(b => ({ name: 'whoosh', at: Math.max(0, b.t0 - 0.12), beat: b.id, automatic: true }));
+  const requested = [];
+  beats.forEach(b => {
+    const sounds = scenes[b.id] && scenes[b.id].sounds;
+    (Array.isArray(sounds) ? sounds : sounds ? [sounds] : []).forEach(cue => {
+      if (!SOUND_NAMES.has(cue.name)) { WARN.add(`unknown sound "${cue.name}" in scene ${b.id}`); return; }
+      let target = b.t0 + (+cue.at || 0);
+      if (cue.word) target = b.t0 + wt(b, cue.word);
+      const at = cue.name === 'riser' ? Math.max(0, target - 1.6) : Math.max(0, target);
+      requested.push({ name: cue.name, at, beat: b.id, word: cue.word || null, automatic: false });
+    });
+  });
+
+  /* Cuts always play. Hand cues stay sparse: no collision, one light cue per second,
+     and a couple of seconds between the large hit/riser moments. */
+  const kept = [...cuts];
+  requested.sort((a, b) => a.at - b.at).forEach(cue => {
+    const light = cue.name === 'pop' || cue.name === 'tick';
+    const large = cue.name === 'hit' || cue.name === 'riser';
+    if (kept.some(other => Math.abs(other.at - cue.at) < (light ? .35 : .25))) return;
+    if (light && kept.some(other => (other.name === 'pop' || other.name === 'tick') && Math.abs(other.at - cue.at) < 1)) return;
+    if (large && kept.some(other => (other.name === 'hit' || other.name === 'riser') && Math.abs(other.at - cue.at) < 2)) return;
+    kept.push(cue);
+  });
+  return kept.sort((a, b) => a.at - b.at);
 }
 
 const Reel = {
@@ -110,6 +140,7 @@ const Reel = {
     }
     BEATS.forEach((b, i) => { b.end = i + 1 < BEATS.length ? BEATS[i + 1].t0 : b.t1 + TAIL; });
     const DURATION = BEATS[BEATS.length - 1].end;
+    const SOUNDS = soundPlan(BEATS, SCENES);
 
     /* subtitle chunks: a full word closes a chunk, a short word leans on the next */
     BEATS.forEach(b => {
@@ -214,7 +245,8 @@ const Reel = {
       if (e.key === 'g') $('safe').click();
     });
     addEventListener('resize', fitFrame);
-    window.REEL = { format: FORMAT, width: W, height: H, duration: DURATION, beats: BEATS, render, warnings: WARN, voice: voiced ? VOICE.src : null };
+    window.REEL = { format: FORMAT, width: W, height: H, duration: DURATION, beats: BEATS, sounds: SOUNDS,
+      render, warnings: WARN, voice: voiced ? VOICE.src : null };
     /* paint first: laying the text out is what starts its font loading; then wait for the fonts */
     fitFrame(); paint(); void document.body.offsetHeight;
     document.fonts.ready.then(() => { fitFrame(); paint(); window.REEL_READY = true; });

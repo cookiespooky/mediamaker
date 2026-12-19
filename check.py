@@ -9,8 +9,8 @@
 3. Formats: engine/formats.js is the one source (Node reads it; no size of a format is written elsewhere).
    Own voice: marks.py's matching of a person's recording to the beats, on the voiced example's heard words
    with one beat left unread (no whisper needed).
-4. Rendering: a frame of the voiced example, frames of the loop example and its seam (first frame = last frame),
-   two still templates drawn from examples/stills/, and a template with TODO places refused.
+4. Sound, pace and rendering: generated effects; the voiced example mixed at the house levels; pace measurements;
+   a frame and two-frame-per-beat sheet; the loop example and its seam; still templates.
 5. Private data, stop words 0: no home paths; no word of the owner's list ~/.config/mediamaker/private-words
    (regular expressions, one a line; MEDIAMAKER_PRIVATE_WORDS overrides) and no name of a person from the vaults
    listed in ~/.config/mediamaker/name-vaults (their personalities/ and contacts/). The lists live outside the
@@ -107,10 +107,32 @@ def same_png(a, b):
 def check_render():
     print("rendering")
     ex = ROOT / "examples"
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        effects = Path(tmp) / "sfx"
+        r = run(sys.executable, "tools/sfx.py", str(effects))
+        made = sorted(path.stem for path in effects.glob("*.wav"))
+        ok(r.returncode == 0 and made == ["hit", "pop", "riser", "tick", "whoosh"],
+           "five original effects generate")
     r = run("node", "tools/record.mjs", "examples/voiced", "--shot", "5", timeout=180)
     ok(r.returncode == 0 and (ex / "voiced/out/shot-5.png").exists(), "voiced example: a frame at 5 s")
     r = run("node", "tools/record.mjs", "examples/voiced", "--sheet", timeout=180)
-    ok(r.returncode == 0 and "page warnings" not in r.stderr, "voiced example: the sheet, no page warnings")
+    ok(r.returncode == 0 and "page warnings" not in r.stderr and "6 frames (middle + end" in r.stdout,
+       "voiced example: two sheet frames per beat, no page warnings")
+    r = run("node", "tools/record.mjs", "examples/voiced", timeout=240)
+    report_file = ex / "voiced/out/sound-report.json"
+    try:
+        import json
+        report = json.loads(report_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        report = {}
+    ok(r.returncode == 0 and abs(report.get("voiceLufs", 99) + 14) <= .5
+       and report.get("voiceTruePeak", 99) <= -1.5 and report.get("truePeak", 99) <= -1.5
+       and report.get("mixLufs", 99) <= report.get("voiceLufs", -99) + .5,
+       "voiced example: voice near -14 LUFS, mix and true peak inside the house limits")
+    r = run(sys.executable, "tools/pace.py", "examples/voiced/out/voiced.mp4",
+            "examples/voiced/voice/words.json", timeout=120)
+    ok(r.returncode == 0 and "visual hits" in r.stdout and "first word" in r.stdout,
+       "pace.py measures the voiced example")
     loop = ex / "loop/out"
     r = run("node", "tools/record.mjs", "examples/loop", "--shot", "0,6,11.966", timeout=180)
     ok(r.returncode == 0, "loop example: frames at 0, 6 and the last")

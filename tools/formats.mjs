@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { createServer } from 'node:net';
 
 const file = join(dirname(fileURLToPath(import.meta.url)), '..', 'engine', 'formats.js');
 const box = {};
@@ -28,4 +29,14 @@ export function findChrome() {
   ].find(p => p && existsSync(p));
   if (!found) { console.error('Google Chrome not found: install it or set CHROME to its path'); process.exit(1); }
   return found;
+}
+
+// Ask the OS for a free debugger port instead of guessing in a range shared by
+// concurrent recordings. Chrome takes it immediately after this short probe.
+export async function freePort() {
+  const server = createServer();
+  await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  await new Promise(resolve => server.close(resolve));
+  return port;
 }
