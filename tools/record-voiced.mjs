@@ -65,6 +65,8 @@ await evaluate('Promise.all([...document.fonts].map(f => f.load().catch(() => nu
 const info = await evaluate(`({ d: REEL.duration, voice: REEL.voice, sounds: REEL.sounds, warn: [...REEL.warnings],
   pairs: REEL.beats.flatMap(b => [(b.t0 + b.end) / 2, Math.max(b.t0, b.end - 0.1)]) })`);
 if (info.warn.length) console.warn('page warnings: ' + info.warn.join(' · '));
+// a channel's engine/ older than the sound plan has no REEL.sounds: record without effects and say how to refresh it
+if (!Array.isArray(info.sounds)) { info.sounds = []; if (info.voice) console.warn('engine/ has no sound plan: no effects; refresh it with tools/new.py <channel> --engine'); }
 
 const frame = async t => {
   await evaluate(`REEL.render(${t})`);

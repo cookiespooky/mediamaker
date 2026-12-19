@@ -31,7 +31,7 @@ def main():
     root = Path(a.root).resolve()
     root.mkdir(parents=True, exist_ok=True)
 
-    shutil.copytree(SKILL / 'engine', root / 'engine', dirs_exist_ok=True)
+    shutil.copytree(SKILL / 'engine', root / 'engine', dirs_exist_ok=True, ignore=shutil.ignore_patterns('sfx'))
     print(f'engine/ <- {SKILL / "engine"}')
     for name in ('brief.md', 'style.css'):
         if not (root / name).exists():
