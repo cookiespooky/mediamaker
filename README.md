@@ -8,6 +8,8 @@ records the video or renders the image.
   (Silero), a better one from Yandex SpeechKit (about one or two roubles a video) or ElevenLabs (credits of your plan,
   the most expressive), or your own: read the subtitles
   into your phone, and every animation lands on your words. Subtitles follow the voice word by word.
+- **Cartoons with characters**: a character designed once and reused, a scene script, a Canvas film you can play
+  and scrub, then the same film recorded with its soundtrack.
 - **Silent seamless loops**: a moving scheme whose last frame equals its first, recorded frame by frame on the page's
   own clock, so every frame is exact.
 - **Images from templates**: a cover, a post card, a link preview, a carousel frame — and new templates in your
@@ -30,7 +32,9 @@ Show your model this repository and say what you want:
 > Here is a post card I like (picture attached). Make a template in this style for my posts, then fill it for the
 > post about our new course.
 
-The model follows [AGENTS.md](AGENTS.md) and sets the machine up by [AI-SETUP.md](AI-SETUP.md).
+The model follows [SKILL.md](SKILL.md) and sets the machine up by [AI-SETUP.md](AI-SETUP.md). For Claude Code or
+Codex the folder is also a skill: clone it into `~/.claude/skills/mediamaker` (or `~/.codex/skills/mediamaker`), and
+«make a reel», «make a cartoon» or «make a cover» starts it in any project.
 
 ## Commands
 
@@ -43,6 +47,8 @@ node tools/record.mjs my-channel/demo                     # → my-channel/demo/
 node tools/record.mjs my-channel/demo --no-sfx            # normalised voice, without sound effects
 python3 tools/pace.py reference.mp4 [words.json]           # picture pace; speech pace when marks exist
 node tools/record.mjs examples/loop                       # a loop → examples/loop/out/loop.mp4
+python3 tools/cartoon.py examples/cartoon/cartoon.html --seconds 5 --silent --shot 1,2   # cartoon stills
+python3 tools/cartoon.py examples/cartoon/cartoon.html --seconds 5 --silent --record     # → examples/cartoon/out/cartoon/cartoon.mp4
 node tools/still.mjs list                                 # still templates and their sizes
 node tools/still.mjs new post-card my-channel/card/card.html
 node tools/still.mjs my-channel/card/card.html --safe     # → card.png and out/card-safe.png

@@ -138,6 +138,20 @@ def check_render():
     ok(r.returncode == 0, "loop example: frames at 0, 6 and the last")
     ok(r.returncode == 0 and same_png(loop / "shot-0.png", loop / "shot-11.966.png")
        and not same_png(loop / "shot-0.png", loop / "shot-6.png"), "loop example: the last frame equals the first (the seam)")
+    with tempfile.TemporaryDirectory() as tmp:
+        shots, film = Path(tmp) / "shots", Path(tmp) / "film"
+        page = "examples/cartoon/cartoon.html"
+        r = run(sys.executable, "tools/cartoon.py", page, "--seconds", "5", "--silent", "--shot", "0.5,1.95",
+                "--output", str(shots), timeout=180)
+        a, b = shots / "shot-v-0.5.png", shots / "shot-v-1.95.png"
+        ok(r.returncode == 0 and a.exists() and b.exists() and not same_png(a, b),
+           "cartoon example: draw(t) frames at 0.5 and 1.95 s differ")
+        r = run(sys.executable, "tools/cartoon.py", page, "--seconds", "5", "--silent", "--fps", "15", "--record",
+                "--output", str(film), timeout=240)
+        info = run("ffmpeg", "-hide_banner", "-i", str(film / "cartoon.mp4")).stderr if r.returncode == 0 else ""
+        length = re.search(r"Duration: (\d+):(\d+):([\d.]+)", info)
+        seconds = int(length[1]) * 3600 + int(length[2]) * 60 + float(length[3]) if length else 0
+        ok(abs(seconds - 5) < .2, "cartoon example: recorded, 5 s long")
     for name in ("post-card", "preview"):
         r = run("node", "tools/still.mjs", f"examples/stills/{name}.html", timeout=120)
         ok(r.returncode == 0 and (ex / f"stills/{name}.png").exists(), f"still template drawn: {name}")

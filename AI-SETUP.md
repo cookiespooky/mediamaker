@@ -9,7 +9,7 @@ Look at the machine first and install only what is missing; say what goes where 
 ## To render (required)
 
 - **Node.js 22+**, **ffmpeg**, **Google Chrome** or Chromium (`CHROME=<path>` if it is not in the usual place).
-- **Python 3.9+** for `new.py` and `sync.py`.
+- **Python 3.9+** for `new.py`, `sync.py` and `cartoon.py` (cartoons need nothing else: `python3 tools/cartoon.py --check`).
 
 Then run `python3 check.py`. It reports what is missing (it installs nothing), renders checking frames of the
 examples and two still images, and ends with `all checks passed`. Nothing in it calls a paid service.
