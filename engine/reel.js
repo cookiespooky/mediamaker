@@ -9,16 +9,20 @@
    from an estimate until the voice exists, then from the voice's own word marks.
 
    A scene may declare sounds: [{ word: 'result', name: 'pop' }]. The recorder adds
-   those to automatic whooshes at beat changes. See references/scenes.md. */
+   those to automatic whooshes at beat changes. See references/scenes.md. The editing page
+   plays the same plan from engine/sfx/ (button «эффекты»), a little quieter under speech,
+   as the recorder mixes it; the recorder's mix is the final one. */
 
 const RU = (document.documentElement.lang || 'ru').startsWith('ru');
 const ENGINE_SRC = document.currentScript && document.currentScript.src;
 const FORMAT = document.documentElement.dataset.format || 'vertical';
 const TEXT = RU
-  ? { step: (n, m) => `Шаг ${n} из ${m}`, safe: 'зона', sec: 'с',
+  ? { step: (n, m) => `Шаг ${n} из ${m}`, safe: 'зона', sfx: 'эффекты', sec: 'с',
+      noSfx: 'нет engine/sfx/: эффекты не слышно — обновите engine/ (new.py --engine)',
       stale: 'текст поменялся после озвучки: время по оценке — запустите voice.py и marks.py',
       noWord: (id, w) => `сцена ${id} ждёт слово «${w}», его нет в речи`, noScene: id => `нет сцены для такта ${id}` }
-  : { step: (n, m) => `Step ${n} of ${m}`, safe: 'safe zone', sec: 's',
+  : { step: (n, m) => `Step ${n} of ${m}`, safe: 'safe zone', sfx: 'effects', sec: 's',
+      noSfx: 'engine/sfx/ is missing: effects are silent — refresh engine/ (new.py --engine)',
       stale: 'the text changed after the voice: times are estimated — run voice.py and marks.py',
       noWord: (id, w) => `scene ${id} waits for the word "${w}", the speech has none`, noScene: id => `no scene for beat ${id}` };
 
@@ -59,20 +63,21 @@ function soundPlan(beats, scenes) {
     (Array.isArray(sounds) ? sounds : sounds ? [sounds] : []).forEach(cue => {
       if (!SOUND_NAMES.has(cue.name)) { WARN.add(`unknown sound "${cue.name}" in scene ${b.id}`); return; }
       let target = b.t0 + (+cue.at || 0);
-      if (cue.word) target = b.t0 + wt(b, cue.word);
+      if (cue.word) target += wt(b, cue.word);   // with both, at is an offset from the word
       const at = cue.name === 'riser' ? Math.max(0, target - 1.6) : Math.max(0, target);
       requested.push({ name: cue.name, at, beat: b.id, word: cue.word || null, automatic: false });
     });
   });
 
-  /* Cuts always play. Hand cues stay sparse: no collision, one light cue per second,
-     and a couple of seconds between the large hit/riser moments. */
+  /* Cuts always play. Hand cues stay sparse: no collision, light cues at least 0.4 s apart
+     (a row of like elements keeps a sound each), and a couple of seconds between the large
+     hit/riser moments. */
   const kept = [...cuts];
   requested.sort((a, b) => a.at - b.at).forEach(cue => {
     const light = cue.name === 'pop' || cue.name === 'tick';
     const large = cue.name === 'hit' || cue.name === 'riser';
     if (kept.some(other => Math.abs(other.at - cue.at) < (light ? .35 : .25))) return;
-    if (light && kept.some(other => (other.name === 'pop' || other.name === 'tick') && Math.abs(other.at - cue.at) < 1)) return;
+    if (light && kept.some(other => (other.name === 'pop' || other.name === 'tick') && Math.abs(other.at - cue.at) < 0.4)) return;
     if (large && kept.some(other => (other.name === 'hit' || other.name === 'riser') && Math.abs(other.at - cue.at) < 2)) return;
     kept.push(cue);
   });
@@ -111,7 +116,7 @@ const Reel = {
       </div></div>
       <audio id="vo" preload="auto"></audio>
       <div class="ui" id="ui"><button id="play">▶︎</button><input type="range" id="seek" min="0" step="0.01">
-        <span class="time" id="time"></span><button id="safe">${TEXT.safe}</button><span id="chips"></span>
+        <span class="time" id="time"></span><button id="safe">${TEXT.safe}</button><button id="sfx" class="on">${TEXT.sfx}</button><span id="chips"></span>
         <div id="warn"></div></div>`);
     document.querySelectorAll('[id]').forEach(e => { OWN[e.id] = OWN[e.id] || e; });
 
@@ -217,10 +222,29 @@ const Reel = {
     };
     const paint = () => { render(T); $('warn').textContent = [...WARN].join(' · '); $('seek').value = T; $('time').textContent = `${T.toFixed(2)} / ${DURATION.toFixed(2)} ${TEXT.sec}`; };
     const seek = to => { T = Math.max(0, Math.min(DURATION, to)); if (voiced) vo.currentTime = T; paint(); };
+    /* the effects plan, heard while playing: one preloaded element per name, a clone per cue;
+       under a spoken word -4 dB, as sound.py ducks it */
+    const SFX = {}, SPOKEN = BEATS.flatMap(b => b.words || []);
+    let sfxOn = !RECORD;
+    if (!RECORD && ENGINE_SRC) new Set(SOUNDS.map(c => c.name)).forEach(n => {
+      const a = new Audio(new URL(`sfx/${n}.wav`, ENGINE_SRC).href); a.preload = 'auto';
+      a.onerror = () => { WARN.add(TEXT.noSfx); $('warn').textContent = [...WARN].join(' · '); };
+      SFX[n] = a;
+    });
+    const sfxPlay = (from, to) => {
+      if (!sfxOn || to <= from || to - from > 0.5) return;
+      SOUNDS.forEach(c => {
+        if (!(c.at > from && c.at <= to) || !SFX[c.name]) return;
+        const a = SFX[c.name].cloneNode(), under = SPOKEN.some(w => c.at >= w.t0 - 0.03 && c.at <= w.t1 + 0.03);
+        a.volume = under ? 0.3 : 0.45; a.play().catch(() => {});
+      });
+    };
     const loop = now => {
       if (!playing) return;
+      const was = T;
       T = voiced && !vo.paused && vo.currentTime < vo.duration - 0.02 ? vo.currentTime : T + (now - last) / 1000;
       last = now;
+      sfxPlay(was, T);
       if (T >= DURATION) { T = DURATION; playing = false; $('play').textContent = '▶︎'; }
       paint(); requestAnimationFrame(loop);
     };
@@ -234,6 +258,7 @@ const Reel = {
     $('seek').oninput = e => seek(+e.target.value);
     $('play').onclick = toggle;
     $('safe').onclick = () => { document.body.classList.toggle('show-safe'); $('safe').classList.toggle('on'); };
+    $('sfx').onclick = () => { sfxOn = !sfxOn; $('sfx').classList.toggle('on', sfxOn); };
     BEATS.forEach(b => { const c = document.createElement('button'); c.textContent = b.id; c.onclick = () => seek(b.t0); $('chips').appendChild(c); });
     addEventListener('keydown', e => {
       if (e.code === 'Space') { e.preventDefault(); toggle(); }

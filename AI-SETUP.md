@@ -27,7 +27,11 @@ examples and two still images, and ends with `all checks passed`. Nothing in it 
   {"speechkit": {"api_key": "…", "folder_id": "…"}}
   ```
 
-  Never call SpeechKit during setup or a check. Before a full voicing, name the number of characters and wait for
+- **ElevenLabs, another paid final voice** — optional. An API key from elevenlabs.io, given as
+  `ELEVENLABS_API_KEY` or in the same file: `{"elevenlabs": {"api_key": "…"}}`. The free plan (10 000 credits a
+  month) is for trying voices only: it allows no commercial use.
+
+  Never call SpeechKit or ElevenLabs during setup or a check. Before a full voicing, name the number of characters and wait for
   the person's word.
 
 ## Private data check (for those who publish changes to this tool)

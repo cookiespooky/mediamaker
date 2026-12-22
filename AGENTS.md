@@ -30,10 +30,11 @@ and refreshed by `new.py`), and one folder per video, loop or image.
 3. **Show it.** Open the page in Chrome, or render checking frames: `node tools/record.mjs <folder> --sheet` (the
    middle and end of every voiced beat), `--shot 0,3,7` (either). Look at the frames yourself first. Change the page
    until the person agrees.
-4. **Voice** (voiced only), after the scenes are agreed. Three ways, offer them all: Silero (free), SpeechKit (paid,
-   about 0.16 ₽ a beat — only on the person's word, with the count named first), or the person's own voice: they
+4. **Voice** (voiced only), after the scenes are agreed. Four ways, offer them all: Silero (free), SpeechKit (paid,
+   about 0.16 ₽ a beat), ElevenLabs (credits of the person's plan, the most expressive) — the paid two only on the
+   person's word, with the count named first — or the person's own voice: they
    read the speech column in order into a phone or a microphone, and `tools/marks.py <folder> --own <recording>`
-   puts the scenes on their words (`references/voice.md`). After Silero or SpeechKit, `marks.py` — the scenes move
+   puts the scenes on their words (`references/voice.md`). After a synthesized voice, `marks.py` — the scenes move
    onto the real voice.
 5. **Record or render**: `node tools/record.mjs <folder>` → `<folder>/out/<name>.mp4`; it normalises voice, adds
    automatic beat whooshes and the scene's `sounds`, writes `out/sound-report.json`, and prints pace. Use `--no-sfx`

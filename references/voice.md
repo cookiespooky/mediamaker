@@ -1,17 +1,18 @@
 # Voice
 
-Three voices. Two engines in one `tools/voice.py` (`ENGINES`: one class each — another engine is one more class);
-both write `voice/voice.wav` and `voice/beats.json` the same way, so `marks.py` and the page do not care which one
-spoke. The third is the person's own recording, taken by `marks.py --own` («Your own voice» below).
+Synthesis or the person's own voice. Three engines in one `tools/voice.py` (`ENGINES`: one class each — another engine is one more class);
+all write `voice/voice.wav` and `voice/beats.json` the same way, so `marks.py` and the page do not care which one
+spoke. The other way is the person's own recording, taken by `marks.py --own` («Your own voice» below).
 
-| | Silero v4 (draft) | Yandex SpeechKit v3 (final) |
-|---|---|---|
-| cost | free, local | per request of up to 250 characters: `voice.py` sends one beat a request and prints the count; `general` model 0.1626 ₽ with VAT (price page, 12.2026) — a 9-beat video ≈ 1.5 ₽ |
-| sound | synthetic, stress sometimes wrong | natural, own phrase pauses and stress |
-| voices (ru, male) | `eugene`, `aidar` | `alexander`, `ermil`, `zahar`, `kirill`, `filipp` |
-| speed | `--rate x-slow…x-fast` (`medium`) | `--rate 0.1…3.0` (`1.0`); 1.2–1.3 still natural |
-| pace measured | `eugene medium` ≈ 3 words/s | `alexander 1.2` ≈ 2.5 words/s |
-| stress / pause | — | `+` before the stressed vowel (`г+айде`), `sil<[300]>` |
+| | Silero v4 (draft) | Yandex SpeechKit v3 (final) | ElevenLabs (final) |
+|---|---|---|---|
+| cost | free, local | per request of up to 250 characters: `voice.py` sends one beat a request and prints the count; `general` model 0.1626 ₽ with VAT (price page, 12.2026) — a 9-beat video ≈ 1.5 ₽ | credits of the plan: about 1 a character on `eleven_v3`, 0.5 on `eleven_flash_v2_5` (check the price page); a 50 s video ≈ 900 characters. Free plan: 10 000 credits a month, no commercial use |
+| sound | synthetic, stress sometimes wrong | natural, own phrase pauses and stress | the most expressive; `eleven_v3` takes tags in the text (`[whispers]`, `[laughs]`, `[excited]`) |
+| voices | `eugene`, `aidar` (ru, male) | `alexander`, `ermil`, `zahar`, `kirill`, `filipp` (ru, male) | any voice in the account: a voice id or its name (`--speaker`, no default); library voices once added to My Voices; a clone of the person's voice from a paid plan |
+| model | — | — | `--model eleven_v3` (default), `eleven_multilingual_v2` (steadier), `eleven_flash_v2_5` (cheap drafts) |
+| speed | `--rate x-slow…x-fast` (`medium`) | `--rate 0.1…3.0` (`1.0`); 1.2–1.3 still natural | `--rate 0.7…1.2` (`1.0`) |
+| pace measured | `eugene medium` ≈ 3 words/s | `alexander 1.2` ≈ 2.5 words/s | not measured yet |
+| stress / pause | — | `+` before the stressed vowel (`г+айде`), `sil<[300]>` | — |
 
 ## Setup
 
@@ -31,6 +32,11 @@ On Apple Silicon or Linux a current torch works; numpy < 2 only for torch 2.2. T
 `{"speechkit": {"api_key": "…", "folder_id": "…"}}`, outside any repository; the `yc` CLI logged in
 (`yc iam create-token`, `yc config get folder-id`). A tool that wraps this one may pass its own keys through the
 same variables. No key is ever written into a video folder.
+
+**ElevenLabs**: an account at elevenlabs.io and an API key (Profile → API keys). `voice.py` takes
+`ELEVENLABS_API_KEY` from the environment, then `{"elevenlabs": {"api_key": "…"}}` in the same
+`~/.config/mediamaker/config.json`. It asks for 48 kHz PCM and falls back to 24 kHz (resampled) when the plan
+refuses that format. Only numpy is needed in the venv.
 
 **marks.py**: `uv` and the faster-whisper `small` model (downloaded on the first run into `~/.cache/huggingface`).
 
@@ -60,7 +66,7 @@ word starts within 0.1 s of the usual marks (median), 0.45 s at most.
 - whisper with the script as `initial_prompt` stretched one word over 4.5 s: `marks.py` gives no prompt.
   Missed words (a digit for a spoken number, a brand name) get a time between neighbours by syllables.
 - Hook samples: Silero `eugene medium` 4.1 s, SpeechKit voices at 1.0 — 5.9–6.7 s for the same 15 words.
-- The cache key is engine, voice, speed, role and the line: a changed beat is re-voiced, the rest is free.
+- The cache key is engine, voice, speed, role, model and the line: a changed beat is re-voiced, the rest is free.
 
 ## Samples
 
@@ -68,5 +74,5 @@ word starts within 0.1 s of the usual marks (median), 0.45 s at most.
 ~/.cache/reels-tts/bin/python -I tools/voice.py <reel> --engine speechkit --speaker alexander --rate 1.2 --sample "hook phrase"
 ```
 
-writes `voice/samples/<engine>-<speaker>-<rate>.wav` and prints its length. Several variants of one phrase: run
+writes `voice/samples/<engine>-<speaker>-<rate>[-<model>].wav` and prints its length. Several variants of one phrase: run
 it from a script file and rename each output (bash 3.2 refuses heredoc loops).

@@ -31,7 +31,10 @@ def main():
     root = Path(a.root).resolve()
     root.mkdir(parents=True, exist_ok=True)
 
-    shutil.copytree(SKILL / 'engine', root / 'engine', dirs_exist_ok=True, ignore=shutil.ignore_patterns('sfx'))
+    sfx = SKILL / 'engine' / 'sfx'
+    if not sfx.is_dir():  # generated, not kept in git: the editing page plays these, the recorder reads the tool's own
+        subprocess.run([sys.executable, str(SKILL / 'tools' / 'sfx.py'), str(sfx)], check=True)
+    shutil.copytree(SKILL / 'engine', root / 'engine', dirs_exist_ok=True)
     print(f'engine/ <- {SKILL / "engine"}')
     for name in ('brief.md', 'style.css'):
         if not (root / name).exists():

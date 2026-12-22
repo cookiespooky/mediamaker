@@ -36,10 +36,11 @@ s1: {
 },
 ```
 
-Names are `whoosh`, `pop`, `tick`, `hit`, and `riser`. `word` is a prefix resolved like `wt`; `at` may instead be
-seconds from the beat's start. The recorder adds a whoosh before every beat change and thins hand cues so they do
+Names are `whoosh`, `pop`, `tick`, `hit`, and `riser`. `word` is a prefix resolved like `wt`; `at` is seconds from the beat's start, or with
+`word` an offset from that word (`{ word: 'result', at: 0.3, name: 'hit' }`). Give like elements the same sound. The recorder adds a whoosh before every beat change and thins hand cues so they do
 not crowd the voice. A riser starts 1.6 seconds before its named moment. Keep `hit` and `riser` for the few largest
-moments.
+moments. The editing page plays the same plan while it runs (button «эффекты» turns it off), a little
+quieter under speech; the recorder's mix in `sound.py` is the final one.
 
 ## Classes (engine/reel.css; colours from the channel's style.css)
 

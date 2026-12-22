@@ -18,6 +18,8 @@ import { dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { existsSync, readFileSync } from 'node:fs';
 import { format, findChrome, freePort } from './formats.mjs';
+// Windows has no python3 command: its installer names it python.
+const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -117,14 +119,14 @@ if (info.voice) {
   await writeFile(soundsFile, JSON.stringify(sounds));
   const sfxDir = resolve(here, '../engine/sfx');
   if (sounds.length) {
-    const made = spawnSync('python3', [join(here, 'sfx.py'), sfxDir], { stdio: 'inherit' });
+    const made = spawnSync(PYTHON, [join(here, 'sfx.py'), sfxDir], { stdio: 'inherit' });
     if (made.status) { await rm(work, { recursive: true, force: true }); await done(made.status ?? 1); }
   }
   const words = join(folder, 'voice/words.json');
   const mixArgs = [join(here, 'sound.py'), picture, join(folder, info.voice), file, join(OUT, 'sound-report.json'),
     '--sounds', soundsFile, '--sfx-dir', sfxDir];
   if (existsSync(words)) mixArgs.push('--words', words);
-  const mixed = spawnSync('python3', mixArgs, { stdio: 'inherit' });
+  const mixed = spawnSync(PYTHON, mixArgs, { stdio: 'inherit' });
   await rm(work, { recursive: true, force: true });
   await rm(picture, { force: true });
   if (mixed.status) await done(mixed.status ?? 1);
@@ -134,5 +136,5 @@ console.log(`\r${file}: ${n} frames, ${info.d.toFixed(2)} s, ${info.voice ? (NO_
 const paceArgs = [join(here, 'pace.py'), file];
 const words = join(folder, 'voice/words.json');
 if (existsSync(words)) paceArgs.push(words);
-const paced = spawnSync('python3', paceArgs, { stdio: 'inherit' });
+const paced = spawnSync(PYTHON, paceArgs, { stdio: 'inherit' });
 await done(paced.status ?? 0);
